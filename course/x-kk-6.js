@@ -651,7 +651,7 @@ export const UNITS = [
     story: {
       title: { en: 'Three cakes', ru: 'Три торта', kk: 'Үш торт' },
       lines: [
-        ['', "Нұрлан анасына торт пісіруге шешті.", 'Nurlan decided to bake a cake for his mother.'],
+        ['', "Нұрлан анасына торт пісіруді шешті.", 'Nurlan decided to bake a cake for his mother.'],
         ['', 'Ол алғаш рет торт пісірді, сондықтан қатты тырысты.', 'He was baking a cake for the first time, so he tried very hard.'],
         ['Нұрлан', 'Бәрі оңай: ұн, жұмыртқа, қант, сүт.', 'It is all easy: flour, eggs, sugar, milk.'],
         ['', 'Бірінші әрекеті сәтсіз болды. Торт күйіп кетті.', 'His first attempt failed. The cake burned.'],
@@ -1015,7 +1015,7 @@ export const UNITS = [
       },
       {
         id: 'k106l3', title: { en: 'Trade and goods', ru: 'Торговля и товары', kk: 'Сауда және тауар' },
-        words: [['сауда', 'trade|trading|shopping'], ['отандық', 'domestic|local|home-made'], ['өндіріс', 'production|manufacturing'], ['азық-түлік', 'groceries|food products'], ['бизнес', 'business'], ['сапалы', 'high-quality|good quality']],
+        words: [['сауда', 'trade|trading|shopping'], ['отандық', 'domestic|local|home-produced'], ['өндіріс', 'production|manufacturing'], ['азық-түлік', 'groceries|food products'], ['бизнес', 'business'], ['сапалы', 'high-quality|good quality']],
         sents: [
           ['Базарда сауда ерте таңнан басталады.', 'At the bazaar, trading starts early in the morning.|Trade at the market begins at dawn.'],
           ['Мен отандық тауарларды алуға тырысамын.', 'I try to buy domestic goods.|I try to buy local products.'],

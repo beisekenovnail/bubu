@@ -482,7 +482,7 @@ export const UNITS = [
         ],
         talk: [
           ["A", "Что значит «вешать лапшу на уши»?", "What does “to hang noodles on someone's ears” mean?"],
-          ["B", "Буквально — повесить макароны на уши.", "Literally, to hang pasta on your ears.|Literally, it means hanging pasta on someone's ears."],
+          ["B", "Буквально — повесить лапшу на уши.", "Literally, to hang noodles on your ears.|Literally, it means hanging noodles on someone's ears."],
           ["A", "А по-настоящему? Мне непонятно.", "And what does it really mean? It is not clear to me.|But what does it actually mean? I don't get it."],
           ["B", "Это означает «обманывать». Хорошая фраза, правда?", "It means “to deceive”. A good phrase, isn't it?|It means “to fool someone”. Nice phrase, right?"],
           ["A", "Отличная! Теперь всё понятно.", "Excellent! Now everything is clear.|Great! Now I get it."],

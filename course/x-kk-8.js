@@ -1189,7 +1189,7 @@ export const UNITS = [
         sents: [
           ['Он жылдан кейін мектеп досымды әрең таныдым.', 'After ten years I barely recognised my school friend.'],
           ['Ол сұлу ғана емес, ақылды да.', 'She is not only beautiful but also clever.|He is not only handsome but also clever.'],
-          ['Жарқын күн шығып, көңіл-күйім көтерілді.', 'The bright sun came out and my mood lifted.|The sun came out bright and cheered me up.'],
+          ['Жарқын күн шығып, көңіл күйім көтерілді.', 'The bright sun came out and my mood lifted.|The sun came out bright and cheered me up.'],
           ['Ол кез келген ортада бірден көзге түседі.', 'She stands out at once in any crowd.|He immediately stands out anywhere.'],
           ['Мына сурет балалық шағымды еске түсірді.', 'This photo reminded me of my childhood.|This picture brought back my childhood.'],
           ['Адамды сырт келбетіне қарап бағалама.', 'Do not judge a person by their appearance.|Do not judge people by their looks.'],

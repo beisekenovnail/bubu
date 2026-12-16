@@ -608,7 +608,7 @@ export const UNITS = [
           ['В субботу мы были в гостях.', 'On Saturday we were visiting friends.|We were visiting friends on Saturday.|We visited friends on Saturday.|On Saturday we went visiting.'],
           ['Мама уже накрыла на стол.', 'Mum has already laid the table.|Mom has already set the table.|Mum has already set the table.|Mom has already laid the table.|Mum already set the table.|Mom already set the table.'],
           ['Угощайтесь, это домашний торт!', 'Help yourselves, this is a homemade cake!|Help yourself, this is a homemade cake!|Help yourselves, it is a homemade cake!|Help yourself, it is a homemade cake!'],
-          ['Папа говорит тост.', 'Dad is making a toast.|Dad is giving a toast.|Dad makes a toast.'],
+          ['Папа произносит тост.', 'Dad is proposing a toast.|Dad is giving a toast.|Dad raises a toast.'],
           ['Поднимем бокалы за маму!', "Let's raise our glasses to Mum!|Let's raise our glasses to Mom!|Let's raise a glass to Mum!|Let's raise a glass to Mom!|Raise your glasses to Mum!"],
           ['Всем приятного аппетита!', 'Enjoy your meal, everyone!|Enjoy your meal, everybody!|Bon appetit, everyone!'],
         ],

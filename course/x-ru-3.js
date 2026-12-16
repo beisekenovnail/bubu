@@ -1423,7 +1423,7 @@ export const UNITS = [
           ['Свидетели видели, как вор убегал.', 'Witnesses saw the thief running away.|The witnesses saw the thief run away.|The witnesses saw the thief running away.'],
         ],
         talk: [
-          ['A', 'Добрый день, инспектор Иванов. Ваши права, пожалуйста.', 'Good afternoon, Inspector Ivanov. Your licence, please.'],
+          ['A', 'Добрый день, инспектор Иванов. Ваши права, пожалуйста.', 'Good afternoon, I am Inspector Ivanov. Your licence, please.|Good afternoon, Inspector Ivanov here. Your licence, please.|Good afternoon, I\'m Inspector Ivanov. Your driver\'s license, please.'],
           ['B', 'Вот, пожалуйста. Я что-то нарушил?', 'Here you are. Did I break some rule?'],
           ['A', 'Вы ехали девяносто вместо шестидесяти.', 'You were doing ninety instead of sixty.'],
           ['B', 'Не может быть! Моя машина так быстро не ездит.', 'Impossible! My car does not go that fast.'],

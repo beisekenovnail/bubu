@@ -74,7 +74,7 @@ export const icon = (name, cls = '') =>
 
 // ---------- Bubu, the chick ----------
 const C = {
-  y: '#FCD417', ys: '#F0B20E', cream: '#FCE7AE', blue: '#0648EC', blueD: '#0436B8', orange: '#F7731B', beak: '#FD8C22',
+  y: '#FCD417', ys: '#F0B20E', cream: '#FCE7AE', blue: '#29A3C1', blueD: '#1F88A3', orange: '#F7731B', beak: '#FD8C22',
   cheek: '#FA4C0E', eye: '#22153B', hl: '#FFF4D2', mouth: '#8E1B25', tongue: '#FA5763',
 };
 // One wing: drawn hanging down from its shoulder, then turned.

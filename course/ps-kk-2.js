@@ -247,7 +247,7 @@ export const PS = {
         ['', 'Атам бір апта бойы қатты жөтеліп жүр.', 'Grandpa has been coughing badly for a week.|My grandfather has had a bad cough for a week.'],
         ['Ата', 'Маған дәрігер керек емес, мен саумын!', "I don't need a doctor, I'm healthy!|I do not need a doctor, I am healthy!"],
         ['', 'Бірақ әжем оны дәрігерге жазып қойды.', "But Grandma made him a doctor's appointment.|But my grandmother booked him in with a doctor."],
-        ['Дәрігер', 'Ата, сіз темекі шегесіз бе?', 'Sir, do you smoke?|Grandpa, do you smoke?'],
+        ['Дәрігер', 'Ата, сіз темекі шегесіз бе?', 'Grandpa, do you smoke?|Sir, do you smoke?'],
         ['Ата', 'Жоқ, ешқашан!', 'No, never!'],
         ['Әже', 'Шегеді! Күн сайын кешке аулада шегеді.', 'He does! He smokes in the yard every evening.'],
         ['Дәрігер', 'Мына дәріні тамақтан кейін ішіңіз.', 'Take this medicine after meals.'],

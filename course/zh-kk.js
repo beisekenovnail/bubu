@@ -1,4 +1,4 @@
-// Chinese for Chinese speakers learning Kazakh: meanings (TR), unit tips (TIPS) and titles (TITLES, by English title).
+// Chinese for Chinese speakers learning Kazakh: filled later (translations kept in the build folder).
 export const TR = {};
 export const TIPS = {};
 export const TITLES = {};

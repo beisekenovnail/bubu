@@ -659,7 +659,7 @@ function resultScreen(r, kind, streakInfo) {
   const lessonsDone = Object.keys(st.done).filter((k) => k.startsWith(c.key + ':') && !st.done[k].t).length;
   const perfect = r.perfect;
   // confetti falling over the whole screen (twice as much for a lesson without mistakes) and two party poppers
-  const COLS = ['#ffc800', '#4fd8ff', '#ce82ff', '#58cc02', '#ff8a65', '#1a5cff', '#ff4b4b'];
+  const COLS = ['#ffc800', '#4fd8ff', '#ce82ff', '#58cc02', '#ff8a65', '#5cc9e0', '#ff4b4b'];
   const rain = Array.from({ length: perfect ? 70 : 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${COLS[i % COLS.length]};animation-delay:${((i * 53) % 1400) + 300}ms;animation-duration:${2200 + ((i * 71) % 1600)}ms;--r:${(i * 97) % 360}deg;--s:${0.7 + ((i * 13) % 6) / 10}"></i>`).join('');
   const shots = (side) => Array.from({ length: 14 }, (_, i) => `<i style="background:${COLS[(i + side) % COLS.length]};--dx:${(side ? -1 : 1) * (40 + ((i * 29) % 150))}px;--dy:${-(110 + ((i * 47) % 230))}px;--r:${(i * 83) % 360}deg;animation-delay:${(i % 4) * 30}ms"></i>`).join('');
   const popper = `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 56L22 14l24 24z" fill="#ffc800" stroke="#e0a800" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 38l14 8M18 26l18 12" stroke="#ff4b4b" stroke-width="4" stroke-linecap="round"/><path d="M22 14l24 24" stroke="#ce82ff" stroke-width="5" stroke-linecap="round"/></svg>`;
@@ -711,7 +711,7 @@ function recordWords(c, log, practice) {
       if (ex.type === 'pairs' || !ex.item || ex.retry) continue;
       const it = ex.item;
       const tt = main(it.t);
-      const isWord = ex.type === 'mc' || ex.type === 'type' || practice;
+      const isWord = ex.type === 'mc' || ex.type === 'type' || ex.spell || practice;
       if (isWord && !c.lessons.some((l) => l.alpha && l.words.includes(it))) {
         const k = `${c.target}:${tt}`;
         const cur = s.words[k];

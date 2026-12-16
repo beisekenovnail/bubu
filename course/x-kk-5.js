@@ -3894,7 +3894,7 @@ export const UNITS = [
     ],
     "sents": [
      [
-      "Бұл фильм шын оқиға негізінде.",
+      "Бұл фильм шын оқиға негізінде түсірілген.",
       "This film is based on a true story.|This movie is based on real events."
      ],
      [

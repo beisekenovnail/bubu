@@ -122,7 +122,7 @@ export const PS = {
         ['Ерлан', 'Мен… ештеңе көрмедім.', 'I… did not see anything.|I… saw nothing.'],
         ['Дана', 'Ерлан ұйықтады!', 'Erlan was asleep!|Erlan slept!'],
         ['Ерлан', 'Фильм үш сағат болды!', 'The film was three hours long!|The movie lasted three hours!'],
-        ['Бубу', 'Үш сағат? Өте ұзын фильм!', 'Three hours? A very long film!|Three hours? That is a very long movie!'],
+        ['Бубу', 'Үш сағат? Өте ұзақ фильм!', 'Three hours? A very long film!|Three hours? That is a very long movie!'],
       ],
     },
   },

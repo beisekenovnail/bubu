@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; Supabase calls always go to the network.
-const VERSION = 'bubu-v10';
+const VERSION = 'bubu-v11';
 const SHELL = [
   './', './index.html', './styles.css', './config.js', './app.js', './store.js', './i18n.js', './util.js', './ai.js',
   './art.js', './art/fluent.js', './course.js', './course/b1-kk.js', './course/b1-ru.js', './course/core.js', './course/extra.js',
@@ -17,7 +17,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'bubu-audio').map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'bubu-audio-2').map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 

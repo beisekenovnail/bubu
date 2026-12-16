@@ -362,7 +362,7 @@ export const UNITS = [
           ["A", "Где Максим? Он, наверное, проспал.", "Where is Maxim? He probably overslept."],
           ["B", "Нет, на самом деле он уже здесь.", "No, actually he is already here.|No, in fact he's already here."],
           ["A", "Точно? Я его не вижу.", "Are you sure? I don't see him.|Really? I can't see him."],
-          ["B", "Скорее всего, он в буфете.", "Most likely he is in the café.|He is most likely at the snack bar."],
+          ["B", "Скорее всего, он в буфете.", "Most likely he is at the snack bar.|He is most likely at the snack bar.|Most likely he is in the canteen.|Most likely he is at the buffet."],
           ["A", "Ну конечно, наверняка ест пирожки!", "Of course, he must be eating pies!|Of course, he is surely eating pies!"],
         ],
       },

@@ -160,9 +160,26 @@ export function blankEx(course, s) {
   return { type: 'blank', item: s, q: t('qBlank'), parts, options: opts, answer: opts.indexOf(word), hint: main(s.n), hlang: nl(course, s), lang: course.target, say: s.t };
 }
 
-export const typeEx = (course, w) => ({
-  type: 'type', item: w, q: t('qType', { lang: t('lang_' + course.target) }), prompt: { text: w.n, lang: nl(course, w) }, answer: w.t, alang: course.target, sayAfter: w.t,
-});
+export function typeEx(course, w) {
+  const word = main(w.t);
+  if (/\s/.test(word.trim()) || NOSPACE.has(course.target)) return bankEx(course, w, 'nt');
+  return spellEx(course, w);
+}
+// Build the word from letter tiles (long words: from pieces of 2-3 letters), with 2 letters that do not belong.
+export function spellEx(course, w) {
+  const word = main(w.t).trim().replace(/[!?.,;:]+$/u, '');
+  const chars = [...word];
+  const size = chars.length > 9 ? Math.ceil(chars.length / 7) : 1;
+  const tiles = [];
+  for (let i = 0; i < chars.length; i += size) tiles.push(chars.slice(i, i + size).join(''));
+  const pool = new Set();
+  for (const l of shuffle(course.lessons.filter((x) => !x.alpha && !x.kind)).slice(0, 12)) for (const x of l.words) for (const ch of main(x.t).toLowerCase()) if (/\p{L}/u.test(ch) && !word.toLowerCase().includes(ch)) pool.add(ch);
+  const extra = shuffle([...pool]).slice(0, size === 1 ? 2 : 1).map((ch) => (size === 1 ? ch : ch + shuffle([...pool])[0]));
+  return {
+    type: 'bank', spell: true, item: w, q: t('qSpell'), prompt: { text: w.n, lang: nl(course, w) }, answer: word, alang: course.target,
+    tiles: shuffle([...tiles, ...extra]), sayAfter: w.t, say: null,
+  };
+}
 
 // ---------- the four lessons at the end of a unit ----------
 const voiceOn = (course) => canSpeak(course.target) && S.getState().prefs.audio !== false;
@@ -320,10 +337,19 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
     intro.push((i % 2 && picEx(course, w, lesson)) || { ...mcEx(course, w, 'tn', lesson, { badge: t('newWord') }), showPic: true });
   });
   if (repeat) pick(W.filter((w) => !fresh.includes(w)), Math.max(0, 2 - fresh.length)).forEach((w) => intro.push(picEx(course, w, lesson) || mcEx(course, w, 'tn', lesson)));
+  // every new word is asked once more later in the session, the other way round (hear it, or find the word for
+  // its meaning), and 2-3 words and a sentence of the last lessons come back, the weakest first
+  const must = [];
+  fresh.forEach((w, i) => must.push((voice && i % 2 === 0 && hearEx(course, w, lesson)) || mcEx(course, w, 'nt', lesson)));
+  const recent = recentWords(course, lesson, fresh.length >= 3 ? 2 : 3);
+  recent.forEach((w, i) => must.push((i % 2 && voice && hearEx(course, w, lesson)) || picEx(course, w, lesson) || mcEx(course, w, i % 2 ? 'nt' : 'tn', lesson)));
+  const rs = recentSentence(course, lesson);
+  if (rs) must.push(bankEx(course, rs, 'nt'));
   // a short session teaches part of the lesson's words; matching and review still use all of them
   const PW = lesson.allWords || W;
-  const rest = [pairsEx(course, pick(PW, 5))];
-  if (voice) pick(W, 2).forEach((w) => rest.push(hearEx(course, w, lesson)));
+  // matching: this session's words first, then words of the last lessons
+  const rest = [pairsEx(course, [...W, ...recent, ...pick(PW.filter((w) => !W.includes(w)), 5)].slice(0, 5))];
+  if (voice) pick(W.filter((w) => !fresh.includes(w)), 2).forEach((w) => rest.push(hearEx(course, w, lesson)));
   const talk = talkEx(course, lesson);
   if (talk) rest.push(talk);
   const kinds = ['nt', 'tn', voice ? 'listen' : 'nt', 'blank', 'nt', 'tn'];
@@ -336,10 +362,56 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   pick(PW, 2).forEach((w) => rest.push(picEx(course, w, lesson) || mcEx(course, w, 'nt', lesson)));
   if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w)));
   // the dialogue comes last, after the words and sentences it uses
-  const body = shuffle(rest.filter((x) => x && x !== talk));
-  // one sentence to say aloud near the end of the session
   const sp = speakOn(course) && speakEx(course, sayable(course, Sx));
-  return [...intro, ...body.slice(0, (lesson.cap ? Math.max(3, lesson.cap - intro.length) : Math.max(8, (repeat ? 14 : 17) - intro.length / 2)) - (talk ? 1 : 0) - (sp ? 1 : 0)), ...(sp ? [sp] : []), ...(talk ? [talk] : [])].filter(Boolean);
+  const room = (lesson.cap ? Math.max(3, lesson.cap - intro.length) : Math.max(8, (repeat ? 14 : 17) - intro.length / 2)) - (talk ? 1 : 0) - (sp ? 1 : 0);
+  const keep = must.filter(Boolean).slice(0, Math.max(0, room - 3));
+  const body = spread([...keep, ...shuffle(rest.filter((x) => x && x !== talk)).slice(0, Math.max(3, room - keep.length))]);
+  return [...intro, ...body, ...(sp ? [sp] : []), ...(talk ? [talk] : [])].filter(Boolean);
+}
+
+// Words of the 3 lessons before this one that the learner has seen, the weakest first.
+function recentLessons(course, lesson) {
+  const id = lesson.parent || lesson.id;
+  const at = course.lessons.findIndex((l) => (l.parent || l.id) === id);
+  const ids = [];
+  for (let i = at - 1; i >= 0 && ids.length < 3; i--) {
+    const l = course.lessons[i];
+    const lid = l.parent || l.id;
+    if (!l.alpha && !l.kind && lid !== id && !ids.includes(lid)) ids.push(lid);
+  }
+  return ids.map((x) => course.lessons.find((l) => (l.parent || l.id) === x));
+}
+function recentWords(course, lesson, n) {
+  const known = S.getState().words;
+  const seen = new Set((lesson.words || []).map((w) => main(w.t)));
+  const out = [];
+  for (const l of recentLessons(course, lesson)) {
+    for (const w of l.allWords || l.words) {
+      const k = main(w.t);
+      if (seen.has(k) || !known[`${course.target}:${k}`]) continue;
+      seen.add(k);
+      out.push(w);
+    }
+  }
+  const str = (w) => known[`${course.target}:${main(w.t)}`]?.s || 0;
+  return shuffle(out).sort((a, b) => str(a) - str(b)).slice(0, n);
+}
+function recentSentence(course, lesson) {
+  const l = recentLessons(course, lesson)[0];
+  const ss = (l?.parent ? course.lessons.filter((x) => x.parent === l.parent).flatMap((x) => x.sents) : l?.sents || []).filter((s) => tokens(s.t, course.target).length >= 2);
+  return ss.length ? pick(ss, 1)[0] : null;
+}
+// Mixes the tasks so that two tasks on the same word or sentence do not come one after the other.
+function spread(list) {
+  const out = [];
+  const pool = [...list];
+  const keyOf = (x) => main(x?.item?.t || x?.answer || x?.say || '');
+  while (pool.length) {
+    const last = keyOf(out[out.length - 1]);
+    const i = pool.findIndex((x) => !last || keyOf(x) !== last);
+    out.push(...pool.splice(i < 0 ? 0 : i, 1));
+  }
+  return out;
 }
 
 // Review: words that are due (spaced repetition) + sentences answered wrong before.
@@ -474,7 +546,7 @@ function renderEx(ex) {
     body = `<div class="teach ${ex.one ? 'one' : ''}">${ex.items
       .map((w) => {
         const r = w.read || translit(main(w.t), c.target);
-        const eg = !ex.alpha && w.ex ? `<div class="eg">${sayBtn(w.ex.t, c.target)}<div><span>${esc(show(main(w.ex.t), c.target))}</span><small>${esc(show(main(w.ex.n), nl(c, w.ex)))}</small></div></div>` : '';
+        const eg = !ex.alpha && w.ex ? `<div class="eg">${sayBtn(w.ex.t, c.target)}<div><span class="ptext">${wrapWords(main(w.ex.t))}</span><small>${esc(show(main(w.ex.n), nl(c, w.ex)))}</small></div></div>` : '';
         return `<div class="teach-row">${w.pic ? `<span class="pic">${emo(w.pic)}</span>` : ex.alpha ? '' : sayBtn(w.t, c.target)}<div class="grow"><div class="teach-w"><b class="${ex.alpha ? 'big-letter' : ''}">${esc(show(main(w.t), c.target))}</b>${r && !ex.alpha ? ` <i>${esc(r)}</i>` : ''}${w.pic ? sayBtn(w.t, c.target) : ''}${ex.alpha ? '' : slowBtn(w.t, c.target)}</div><div class="muted">${esc(show(main(w.n), nl(c, w)))}</div>${eg}</div></div>`;
       })
       .join('')}</div>`;
@@ -518,14 +590,14 @@ function renderEx(ex) {
       ? `<div class="listen-row"><button class="say huge" data-say="${esc(main(ex.say))}" data-lang="${c.target}">${icon('speaker')}</button><button class="say slow" data-say="${esc(main(ex.say))}" data-lang="${c.target}" data-rate="0.6">${icon('turtle')}</button></div>`
       : scene(`<div class="prompt">${ex.say ? sayBtn(ex.say, c.target) : ''}<div>${hintable(ex.prompt.text, ex.prompt.lang, c)}${ex.prompt.lang === c.target && translit(main(ex.prompt.text), c.target) ? `<div class="read">${esc(translit(main(ex.prompt.text), c.target))}</div>` : ''}</div></div>`, ex.prompt.text);
     body = `${head}
-      <div class="answer-line" id="ansLine"></div>
-      <div class="tiles" id="tiles">${ex.tiles.map((w, i) => `<button class="tile" data-tile="${i}">${esc(w)}</button>`).join('')}</div>`;
+      <div class="answer-line ${ex.spell ? 'spell' : ''}" id="ansLine"></div>
+      <div class="tiles ${ex.spell ? 'spell' : ''}" id="tiles">${ex.tiles.map((w, i) => `<button class="tile" data-tile="${i}">${esc(w)}</button>`).join('')}</div>`;
   } else if (ex.type === 'blank') {
     const sep = NOSPACE.has(ex.lang) ? '' : ' ';
-    body = `<div class="prompt">${sayBtn(ex.say, ex.lang)}<div><span class="ptext">${ex.parts.map((w) => (w === '___' ? '<span class="gap">&nbsp;</span>' : esc(w))).join(sep)}</span><div class="read">${esc(show(ex.hint, ex.hlang || c.native))}</div></div></div>
+    body = `<div class="prompt">${sayBtn(ex.say, ex.lang)}<div><span class="ptext">${ex.parts.map((w) => (w === '___' ? '<span class="gap">&nbsp;</span>' : ex.lang === c.target ? wrapWords(w) : esc(w))).join(sep)}</span><div class="read">${esc(show(ex.hint, ex.hlang || c.native))}</div></div></div>
       <div class="opts row">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`;
   } else if (ex.type === 'speak') {
-    body = `${scene(`<div class="prompt">${sayBtn(ex.say, c.target)}<div><div class="sp-text">${ex.words.map((w, i) => `<span class="sw" data-sw="${i}">${esc(w)}</span>`).join(' ')}</div><span class="tr">${esc(show(main(ex.item.n), nl(c, ex.item)))}</span></div></div>`, ex.say)}
+    body = `${scene(`<div class="prompt">${sayBtn(ex.say, c.target)}<div><div class="sp-text">${ex.words.map((w, i) => `<span class="sw w" data-sw="${i}" data-w="${esc(w)}">${esc(w)}</span>`).join(' ')}</div><span class="tr">${esc(show(main(ex.item.n), nl(c, ex.item)))}</span></div></div>`, ex.say)}
       <div class="mic-zone"><button class="mic" data-l="mic" aria-label="${esc(t('tapSpeak'))}">${icon('mic')}<i class="mic-ring"></i></button><p class="mic-hint" id="micHint">${esc(t('tapSpeak'))}</p></div>
       <button class="link nospeak" data-l="nospeak">${esc(t('cantSpeak'))}</button>`;
   } else if (ex.type === 'type') {
@@ -578,7 +650,7 @@ function setReady(on) {
 
 function userAnswer(ex) {
   if (ex.type === 'mc' || ex.type === 'blank' || ex.type === 'talk') return run.pick;
-  if (ex.type === 'bank') return run.built.map((i) => ex.tiles[i]).join(NOSPACE.has(ex.alang) ? '' : ' ');
+  if (ex.type === 'bank') return run.built.map((i) => ex.tiles[i]).join(ex.spell || NOSPACE.has(ex.alang) ? '' : ' ');
   if (ex.type === 'type') return $('#typed').value;
   return null;
 }
@@ -710,9 +782,9 @@ function finish(ex, res, shown) {
   celebrate(res.ok);
   $('#lsnFoot').innerHTML = `
     <div class="fb-head">${$('#spk') ? '' : `<span class="fb-bubu">${bubu(res.ok ? 'cheer' : 'sad')}</span>`}${esc(msg)}</div>
-    ${(!res.ok || res.note) && want ? `<div class="fb-ans">${esc(show(want, lang))}</div>` : ''}
+    ${(!res.ok || res.note) && want ? `<div class="fb-ans">${lang === run.course.target && !NOSPACE.has(lang) ? `<span class="ptext">${wrapWords(want)}</span>` : esc(show(want, lang))}</div>` : ''}
     ${res.why ? `<div class="fb-ai small">${esc(res.why)}</div>` : ''}
-    ${!res.ok && (ex.type === 'bank' || ex.type === 'type') && !ex.listen && run.kind !== 'placement' ? `<button class="link fb-mine" data-l="mine">✓ ${t('mineOk')}</button>` : ''}
+    ${!res.ok && (ex.type === 'bank' || ex.type === 'type') && !ex.listen && !ex.spell && run.kind !== 'placement' ? `<button class="link fb-mine" data-l="mine">✓ ${t('mineOk')}</button>` : ''}
     ${ex.type !== 'pairs' && run.kind !== 'placement' ? `<button class="link fb-why" data-l="why">${icon('bulb')} ${t('explain')}</button>` : ''}
     <button class="primary wide" data-l="next">${t('continue')}</button>`;
   $$('.lsn-body button').forEach((b) => !b.dataset.say && !b.classList.contains('w') && (b.disabled = true));
@@ -774,7 +846,7 @@ function celebrate(ok) {
   f.className = 'burst';
   f.style.left = z.style.left;
   f.style.top = x.top + 'px';
-  const COLS = ['#ffc800', '#4fd8ff', '#ce82ff', '#58cc02', '#ff8a65', '#1a5cff'];
+  const COLS = ['#ffc800', '#4fd8ff', '#ce82ff', '#58cc02', '#ff8a65', '#5cc9e0'];
   f.innerHTML = Array.from({ length: 16 }, (_, k) => {
     const a = (k / 16) * Math.PI * 2;
     const r = 50 + (k % 4) * 18;
@@ -815,6 +887,7 @@ function close() {
   $('#lsn')?.remove();
   document.body.classList.remove('lsn-open');
   document.removeEventListener('keydown', onKey);
+  dragEnd(null);
   run = null;
 }
 
@@ -831,9 +904,9 @@ function onKey(e) {
 }
 
 // Word hints: tap a word in a sentence to see its meaning.
-async function hint(el) {
+async function hint(el, word) {
   $('.bubble')?.remove();
-  const w = el.dataset.w;
+  const w = word || el.dataset.w;
   const c = run.course;
   await loadGloss(c);
   if (!run || run.course !== c) return;
@@ -861,8 +934,96 @@ async function hint(el) {
   if (S.getState().prefs.audio !== false) speak(w, c.target);
 }
 
+// ---------- word tiles: tap to add or take out; drag to move a word to another place ----------
+// A drag starts after the finger moves 8px. From the answer line it reorders the words (or, dropped away from
+// the line, takes the word out); from the bank it puts the word in at the place where it is dropped.
+let drag = null;
+let dragDone = 0;
+function paintLine(ex) {
+  const ph = drag?.on ? drag.i : -1;
+  $('#ansLine').innerHTML = run.built.map((j) => `<button class="tile${j === ph ? ' ph' : ''}" data-tile="${j}">${esc(ex.tiles[j])}</button>`).join('');
+  $$('#tiles .tile').forEach((b) => b.classList.toggle('used', run.built.includes(Number(b.dataset.tile)) || Number(b.dataset.tile) === ph));
+  setReady(run.built.length > 0);
+}
+function onDragStart(e) {
+  const tile = e.target.closest('.tile');
+  if (!run || !tile || run.state !== 'answer' || e.button > 0) return;
+  const ex = run.queue[run.i];
+  const i = Number(tile.dataset.tile);
+  const fromLine = !!tile.closest('#ansLine');
+  if (ex?.type !== 'bank' || (!fromLine && run.built.includes(i))) return;
+  drag = { i, fromLine, x0: e.clientX, y0: e.clientY, id: e.pointerId, el: tile, on: false };
+  if (ex.alang === run.course.target && !ex.listen && !ex.spell) {
+    drag.lp = setTimeout(() => {
+      if (!drag || drag.on) return;
+      drag.held = true;
+      hint(tile, ex.tiles[i]);
+    }, 450);
+  }
+  window.addEventListener('pointermove', onDragMove, { passive: false });
+  window.addEventListener('pointerup', dragEnd);
+  window.addEventListener('pointercancel', dragEnd);
+}
+function onDragMove(e) {
+  if (!drag || e.pointerId !== drag.id || !run) return;
+  const ex = run.queue[run.i];
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+    clearTimeout(drag.lp);
+    const r = drag.el.getBoundingClientRect();
+    drag.on = true;
+    drag.dx = drag.x0 - r.left;
+    drag.dy = drag.y0 - r.top;
+    drag.ghost = Object.assign(document.createElement('div'), { className: 'tile ghost', textContent: ex.tiles[drag.i] });
+    document.body.append(drag.ghost);
+    $('.bubble')?.remove();
+    fx('tap');
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px) rotate(-3deg)`;
+  // where it would go: before the first word below the finger, or on the finger's row and right of it
+  const line = $('#ansLine');
+  const lr = line.getBoundingClientRect();
+  const rest = run.built.filter((x) => x !== drag.i);
+  const near = e.clientY > lr.top - 40 && e.clientY < lr.bottom + 40 && e.clientX > lr.left - 30 && e.clientX < lr.right + 30;
+  let built = rest;
+  if (near) {
+    const others = [...line.querySelectorAll('.tile:not(.ph)')];
+    let pos = others.length;
+    for (let k = 0; k < others.length; k++) {
+      const r = others[k].getBoundingClientRect();
+      if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) {
+        pos = k;
+        break;
+      }
+    }
+    built = [...rest.slice(0, pos), drag.i, ...rest.slice(pos)];
+  }
+  if (built.join() !== run.built.join()) {
+    run.built = built;
+    paintLine(ex);
+  }
+}
+function dragEnd(e) {
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', dragEnd);
+  window.removeEventListener('pointercancel', dragEnd);
+  const d = drag;
+  drag = null;
+  clearTimeout(d?.lp);
+  if (d?.held && !d.on) dragDone = Date.now(); // a long press showed the meaning: the tile stays where it is
+  if (!d?.on) return;
+  d.ghost.parentNode?.removeChild(d.ghost);
+  dragDone = Date.now();
+  if (!run || !e) return;
+  const ex = run.queue[run.i];
+  paintLine(ex);
+  if (run.built.includes(d.i) && !d.fromLine && ex.alang === run.course.target && !ex.listen) speak(ex.tiles[d.i], run.course.target, 1.1);
+}
+
 function onClick(e) {
   if (!run) return;
+  if (Date.now() - dragDone < 350) return; // the click that ends a drag
   const btn = e.target.closest('button, .w');
   if (!e.target.closest('.bubble') && !e.target.closest('.w')) $('.bubble')?.remove();
   const tr = !btn && e.target.closest('[data-tr]');
@@ -962,9 +1123,7 @@ function onClick(e) {
       run.built.push(i);
       if (ex.alang === run.course.target && !ex.listen) speak(ex.tiles[i], run.course.target, 1.1);
     }
-    $('#ansLine').innerHTML = run.built.map((j) => `<button class="tile" data-tile="${j}">${esc(ex.tiles[j])}</button>`).join('');
-    $$('#tiles .tile').forEach((b) => b.classList.toggle('used', run.built.includes(Number(b.dataset.tile))));
-    return setReady(run.built.length > 0);
+    return paintLine(ex);
   }
   if (btn.dataset.side) {
     if (btn.classList.contains('done')) return;
@@ -1035,6 +1194,7 @@ export function play({ course, items, kind = 'lesson', onExit, onAnswer }) {
   document.body.classList.add('lsn-open');
   el.addEventListener('click', onClick);
   el.addEventListener('input', onInput);
+  el.addEventListener('pointerdown', onDragStart);
   document.addEventListener('keydown', onKey);
   paint();
 }

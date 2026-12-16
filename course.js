@@ -301,21 +301,37 @@ function kkVerbs(course) {
 }
 const tidy = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, '');
 // The glossary of word forms loads the first time a word is tapped (it is large).
+// For speakers of a language with its own glossary (Russian speakers learning Kazakh), that one comes first.
+const NATIVE_GLOSS = {}; // e.g. { kk: ['ru'] } with web/gloss-kk-ru.js (not published yet)
+const readGloss = (G, nl) => new Map(Object.entries(G).map(([k, v]) => {
+  const [n, how] = v.split(' ~ ');
+  return [k, { t: k, n: n.trim(), how: how?.trim() || '', nl }];
+}));
 export async function loadGloss(course) {
   if (course.gloss || !['kk', 'ru'].includes(course.target)) return;
   try {
     const { default: G } = await import(`./gloss-${course.target}.js`);
-    course.gloss = new Map(Object.entries(G).map(([k, v]) => {
-      const [n, how] = v.split(' ~ ');
-      return [k, { t: k, n: n.trim(), how: how?.trim() || '' }];
-    }));
+    course.gloss = readGloss(G, 'en');
   } catch {
     course.gloss = new Map();
+  }
+  if (NATIVE_GLOSS[course.target]?.includes(course.native)) {
+    try {
+      const { default: G } = await import(`./gloss-${course.target}-${course.native}.js`);
+      course.glossN = readGloss(G, course.native);
+    } catch {
+      course.glossN = null;
+    }
   }
 }
 export function lookupWord(course, w) {
   const x = tidy(w);
   const hit = course.dict.get(x);
+  const own = (d) => d && (d.nl || course.native) === course.native;
+  if (own(hit)) return { d: hit };
+  // a meaning in the learner's own language first, then English
+  const gn = course.glossN?.get(x);
+  if (gn) return { d: gn, how: gn.how };
   if (hit) return { d: hit };
   // every word form of the course sentences has a gloss: meaning ~ how it is built
   const g = course.gloss?.get(x);
@@ -324,7 +340,7 @@ export function lookupWord(course, w) {
   if (course.target === 'kk') {
     const verbs = kkVerbs(course);
     const VERBAL = /^(атын|етін|йтын|йтін|ған|ген|қан|кен|ады|еді|йды|йді|ып|іп|п|у|уға|уге|ды|ді|ты|ті|мақ|мек|са|се|май|мей|ар|ер|р|а|е|й|шы|ші|дым|дім|тым|тім|дық|дік|тық|тік|дың|дің|айық|ейік|йық|йік)$/;
-    const get = (h) => course.dict.get(h) || course.gloss?.get(h);
+    const get = (h) => (own(course.dict.get(h)) && course.dict.get(h)) || course.glossN?.get(h) || course.dict.get(h) || course.gloss?.get(h);
     let best = null;
     for (let n = x.length - 1; n >= 2; n--) {
       const head = x.slice(0, n);
@@ -362,28 +378,30 @@ export const isDone = (state, course, l) =>
   doneId(state, course, l.id) ||
   (l.parent ? doneId(state, course, l.parent) : [2, 3].some((n) => [...Array(n)].every((_, i) => doneId(state, course, `${l.id}-${i + 1}`))));
 
-// ---------- short sessions (setting "lesson length": 2, 3 or 5 minutes) ----------
-// 5 minutes: lessons as written. 3 minutes: each lesson in 2 sessions, 2 minutes: in 3. A session keeps its own
-// words and sentences, the dialogue comes in the last one; listening and review get fewer tasks.
+// ---------- sessions (setting "lesson length": 2, 3 or 5 minutes) ----------
+// A session brings at most NEW_MAX new words, so a lesson of 6 words is learned in 2 sessions (3 with the
+// 2-minute setting); the words then come back in later sessions (lesson.js). 5 and 3 minutes: 2 sessions,
+// 2 minutes: 3. A session keeps its own words and sentences, the dialogue comes in the last one; listening and
+// review get fewer tasks in short sessions.
+export const NEW_MAX = 3;
 export const partsFor = (min) => (min <= 2 ? 3 : min <= 3 ? 2 : 1);
 const splitCache = new Map();
 export function withSessions(course, min) {
   const P = partsFor(min);
-  if (P === 1) return course;
   const key = `${course.key}|${P}`;
   if (splitCache.has(key)) return splitCache.get(key);
-  const cap = P === 3 ? 10 : 15;
+  const cap = P === 3 ? 10 : P === 2 ? 15 : 0;
   const chunk = (arr, n, i) => {
     const size = Math.ceil(arr.length / n);
     return arr.slice(i * size, (i + 1) * size);
   };
   const split = (l) => {
     if (l.alpha || l.kind === 'story') return [l];
-    if (l.kind === 'listen' || l.kind === 'review') return [{ ...l, cap }];
-    const n = Math.min(P, Math.ceil((l.kind === 'phr' ? l.sents.length : l.words.length) / (l.kind === 'phr' ? 3 : 2)));
-    if (n <= 1) return [{ ...l, cap }];
+    if (l.kind === 'listen' || l.kind === 'review') return [cap ? { ...l, cap } : l];
+    const n = l.kind === 'phr' ? Math.min(P, Math.ceil(l.sents.length / 3)) : Math.min(3, Math.max(P, Math.ceil(l.words.length / NEW_MAX)));
+    if (n <= 1) return [cap ? { ...l, cap } : l];
     return Array.from({ length: n }, (_, i) => ({
-      ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap, title: `${l.title} · ${i + 1}/${n}`,
+      ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap: cap || 18, title: `${l.title} · ${i + 1}/${n}`,
       words: l.kind === 'phr' ? l.words : chunk(l.words, n, i), sents: chunk(l.sents, n, i), talk: i === n - 1 ? l.talk : [], allWords: l.words,
     }));
   };
