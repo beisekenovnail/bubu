@@ -183,7 +183,7 @@ async function send(native, target, text) {
   chat.busy = true;
   paintChat();
   try {
-    const data = await S.askAI({ action: 'chat', native, target, messages: chat.msgs.slice(-16).map(({ role, text }) => ({ role, text })) }, { cache: false });
+    const data = await S.askAI({ action: 'chat', native, target, messages: chat.msgs.slice(-8).map(({ role, text }) => ({ role, text })) }, { cache: false });
     chat.msgs.push({ role: 'assistant', text: data.text || '' });
   } catch (e) {
     chat.msgs.push({ role: 'assistant', error: true, text: errText(e) });

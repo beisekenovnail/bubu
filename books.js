@@ -5,89 +5,10 @@
 // Carroll "Alice's Adventures in Wonderland" (1865), Kazakh folk proverbs.
 // The other stories were written for this app.
 
+import KK from './books-kk.js';
+
 export const BOOKS = [
-  {
-    id: 'kk-family', lang: 'kk', to: ['en'], level: 'A1', title: 'Менің отбасым', sub: 'My family', author: 'Bubu',
-    s: [
-      ['Сәлем! Менің атым Айгүл.', 'Hello! My name is Aigul.'],
-      ['Мен Алматыда тұрамын.', 'I live in Almaty.'],
-      ['Менің отбасым үлкен емес.', 'My family is not big.'],
-      ['Әкем дәрігер, анам мұғалім.', 'My father is a doctor, my mother is a teacher.'],
-      '¶',
-      ['Менің бір ағам бар.', 'I have one older brother.'],
-      ['Оның аты Ержан.', 'His name is Yerzhan.'],
-      ['Ержан студент, ол Астанада оқиды.', 'Yerzhan is a student; he studies in Astana.'],
-      '¶',
-      ['Біздің үйде мысық бар.', 'There is a cat in our house.'],
-      ['Мысықтың аты Мырза.', "The cat's name is Myrza."],
-      ['Ол өте кішкентай және әдемі.', 'It is very small and beautiful.'],
-      ['Кешке біз бірге шай ішеміз.', 'In the evening we drink tea together.'],
-      ['Мен отбасымды жақсы көремін.', 'I love my family.'],
-    ],
-    gloss: {
-      сәлем: 'hello', менің: 'my', атым: 'my name', айгүл: 'Aigul (a girl’s name: "moon flower")', мен: 'I', алматыда: 'in Almaty (-да = in)',
-      тұрамын: 'I live', отбасым: 'my family', үлкен: 'big', емес: 'not', әкем: 'my father', дәрігер: 'doctor', анам: 'my mother',
-      мұғалім: 'teacher', бір: 'one', ағам: 'my older brother', бар: 'there is; (I) have', оның: 'his, her', аты: 'his/her/its name',
-      ержан: 'Yerzhan (a boy’s name)', студент: 'student', ол: 'he, she, it', астанада: 'in Astana', оқиды: 'studies, reads',
-      біздің: 'our', үйде: 'in the house, at home', мысық: 'cat', мысықтың: 'the cat’s', мырза: 'Myrza (the cat’s name; also "sir")',
-      өте: 'very', кішкентай: 'small', және: 'and', әдемі: 'beautiful', кешке: 'in the evening', біз: 'we', бірге: 'together',
-      шай: 'tea', ішеміз: 'we drink', отбасымды: 'my family (as object)', жақсы: 'good, well (жақсы көру = to love)', көремін: 'I see (жақсы көремін = I love)',
-    },
-  },
-  {
-    id: 'kk-aldar', lang: 'kk', to: ['en'], level: 'A2', title: 'Алдар Көсе мен бай', sub: 'Aldar Kose and the rich man', author: 'Kazakh folk tale, retold',
-    s: [
-      ['Ерте заманда Алдар Көсе деген айлакер жігіт өмір сүріпті.', 'Long ago there lived a clever young man called Aldar Kose.'],
-      ['Бір күні қатты аяз болды.', 'One day there was a hard frost.'],
-      ['Алдардың үстінде жұқа, ескі тон бар еді.', 'Aldar was wearing a thin, old coat.'],
-      '¶',
-      ['Жолда ол бай адамды кездестірді.', 'On the road he met a rich man.'],
-      ['Байдың үстінде жылы, жаңа ішік бар еді.', 'The rich man was wearing a warm, new fur coat.'],
-      ['Бай: «Алдар, саған суық емес пе?» – деп сұрады.', 'The rich man asked: "Aldar, aren’t you cold?"'],
-      '¶',
-      ['Алдар күлді: «Жоқ, менің тонымның ішінде мың тесік бар.', 'Aldar laughed: "No, my coat has a thousand holes in it.'],
-      ['Жел бір тесіктен кіріп, екінші тесіктен шығады.', 'The wind comes in through one hole and goes out through another.'],
-      ['Сондықтан маған жылы».', 'That is why I am warm."'],
-      '¶',
-      ['Бай ойланды да: «Тонымызды ауыстырайық», – деді.', 'The rich man thought and said: "Let’s swap our coats."'],
-      ['Алдар келісті.', 'Aldar agreed.'],
-      ['Бай тоңып қалды, ал Алдар жылы ішікпен кетті.', 'The rich man froze, and Aldar went off in the warm fur coat.'],
-    ],
-    gloss: {
-      ерте: 'early, long ago', заманда: 'in the times (ерте заманда = once upon a time)', алдар: 'Aldar', көсе: '"beardless" — Aldar Kose, the trickster of Kazakh tales',
-      деген: 'called, named', айлакер: 'cunning, clever', жігіт: 'young man', өмір: 'life', сүріпті: 'lived, they say (өмір сүру = to live)', бір: 'one',
-      күні: 'day (бір күні = one day)', қатты: 'hard, strong', аяз: 'frost', болды: 'was, happened', алдардың: 'Aldar’s', үстінде: 'on him, wearing',
-      жұқа: 'thin', ескі: 'old', тон: 'sheepskin coat', бар: 'there is', еді: 'was (past)', жолда: 'on the road', ол: 'he', бай: 'rich; rich man',
-      адамды: 'man, person (as object)', кездестірді: 'met', байдың: 'the rich man’s', жылы: 'warm', жаңа: 'new', ішік: 'fur coat', саған: 'to you',
-      суық: 'cold', емес: 'not', пе: 'question particle', деп: 'saying (quote marker)', сұрады: 'asked', күлді: 'laughed', жоқ: 'no', менің: 'my',
-      тонымның: 'of my coat', ішінде: 'inside, in', мың: 'thousand', тесік: 'hole', жел: 'wind', тесіктен: 'through/from a hole', кіріп: 'comes in and',
-      екінші: 'second, the other', шығады: 'goes out', сондықтан: 'that is why', маған: 'to me (маған жылы = I am warm)', ойланды: 'thought',
-      да: 'and, also', тонымызды: 'our coats (as object)', ауыстырайық: 'let’s swap', деді: 'said', келісті: 'agreed', тоңып: 'freezing',
-      қалды: 'remained (тоңып қалды = froze)', ал: 'and, but', ішікпен: 'with the fur coat', кетті: 'left, went away',
-    },
-  },
-  {
-    id: 'kk-proverbs', lang: 'kk', to: ['en'], level: 'B1', title: 'Мақал-мәтелдер', sub: 'Kazakh proverbs', author: 'Folk wisdom',
-    s: [
-      ['Еңбек түбі — береке.', 'Hard work brings plenty. (Literally: the bottom of labour is abundance.)'],
-      ['Отан — оттан да ыстық.', 'The homeland is dearer than fire. (Literally: hotter even than fire.)'],
-      ['Білекті бірді жығар, білімді мыңды жығар.', 'The strong beat one; the learned beat a thousand.'],
-      ['Бірлік бар жерде тірлік бар.', 'Where there is unity, there is life.'],
-      ['Жеті рет өлшеп, бір рет кес.', 'Measure seven times, cut once.'],
-      ['Көп сөз — көмір, аз сөз — алтын.', 'Many words are coal, few words are gold.'],
-      ['Жақсы сөз — жарым ырыс.', 'A kind word is half of happiness.'],
-      ['Сабыр түбі — сары алтын.', 'Patience ends in yellow gold.'],
-      ['Оқу — инемен құдық қазғандай.', 'Learning is like digging a well with a needle.'],
-    ],
-    gloss: {
-      еңбек: 'labour, work', түбі: 'its bottom, its result', береке: 'abundance, plenty', отан: 'homeland', оттан: 'than fire (от = fire)', да: 'even',
-      ыстық: 'hot; dear', білекті: 'strong (literally "with an arm")', бірді: 'one person (as object)', жығар: 'will knock down, will defeat',
-      білімді: 'knowledgeable, educated', мыңды: 'a thousand (as object)', бірлік: 'unity', бар: 'there is', жерде: 'in a place (бар жерде = where there is)',
-      тірлік: 'life, living', жеті: 'seven', рет: 'time(s)', өлшеп: 'measuring', бір: 'one', кес: 'cut! (command)', көп: 'much, many',
-      сөз: 'word, speech', көмір: 'coal', аз: 'few, little', алтын: 'gold', жақсы: 'good, kind', жарым: 'half', ырыс: 'happiness, fortune',
-      сабыр: 'patience', сары: 'yellow', оқу: 'learning, studying', инемен: 'with a needle', құдық: 'well (for water)', қазғандай: 'like digging',
-    },
-  },
+  ...KK,
   {
     id: 'ru-anna', lang: 'ru', to: ['en'], level: 'A1', title: 'Утро Анны', sub: 'Anna’s day', author: 'Bubu',
     s: [
