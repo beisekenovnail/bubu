@@ -1,0 +1,402 @@
+// Builds the course for one language pair (my language → the language I learn).
+import { CORE, COLS } from './course/core.js';
+import { EXTRA, TIPS as BASE_TIPS } from './course/extra.js';
+import { MORE_KK, MORE_KK_TIPS } from './course/more-kk.js';
+import { MORE_RU, MORE_RU_TIPS } from './course/more-ru.js';
+import { B1_KK, B1_KK_TIPS } from './course/b1-kk.js';
+import { B1_RU, B1_RU_TIPS } from './course/b1-ru.js';
+import * as TR_RU_A from './course/tr-ru-a.js';
+import * as TR_RU_B from './course/tr-ru-b.js';
+import * as TR_KK_A from './course/tr-kk-a.js';
+import * as TR_KK_B from './course/tr-kk-b.js';
+import * as XK1 from './course/x-kk-1.js';
+import * as XK2 from './course/x-kk-2.js';
+import * as XK3 from './course/x-kk-3.js';
+import * as XK4 from './course/x-kk-4.js';
+import * as XK5 from './course/x-kk-5.js';
+import * as XK6 from './course/x-kk-6.js';
+import * as XK7 from './course/x-kk-7.js';
+import * as XK8 from './course/x-kk-8.js';
+import * as XR1 from './course/x-ru-1.js';
+import * as XR2 from './course/x-ru-2.js';
+import * as XR3 from './course/x-ru-3.js';
+import * as XR4 from './course/x-ru-4.js';
+import * as XR5 from './course/x-ru-5.js';
+import * as XR6 from './course/x-ru-6.js';
+import * as XR7 from './course/x-ru-7.js';
+import * as XR8 from './course/x-ru-8.js';
+import * as PSK1 from './course/ps-kk-1.js';
+import * as PSK2 from './course/ps-kk-2.js';
+import * as PSR1 from './course/ps-ru-1.js';
+import * as PSR2 from './course/ps-ru-2.js';
+
+// Kazakh and Russian go from zero to B1; B2 and C1 come later.
+// Units from several files, kept in level order (A1, then A2, then B1); within a level, in file order.
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const byLevel = (list) => list.map((u, i) => [u, i]).sort((a, b) => LEVELS.indexOf(a[0].level) - LEVELS.indexOf(b[0].level) || a[1] - b[1]).map((x) => x[0]);
+const MORE = {
+  kk: byLevel([...MORE_KK, ...B1_KK, ...XK1.UNITS, ...XK2.UNITS, ...XK3.UNITS, ...XK4.UNITS, ...XK5.UNITS, ...XK6.UNITS, ...XK7.UNITS, ...XK8.UNITS]),
+  ru: byLevel([...MORE_RU, ...B1_RU, ...XR1.UNITS, ...XR2.UNITS, ...XR3.UNITS, ...XR4.UNITS, ...XR5.UNITS, ...XR6.UNITS, ...XR7.UNITS, ...XR8.UNITS]),
+};
+// Phrases and a story for units written before these two lessons existed (newer units carry their own).
+const PS = { kk: { ...PSK1.PS, ...PSK2.PS }, ru: { ...PSR1.PS, ...PSR2.PS } };
+// Every unit ends with four lessons after its four word lessons: everyday phrases, a story (where written),
+// listening and a unit review (both built from the unit itself).
+const KIND_TITLE = {
+  phr: { en: 'Everyday phrases', ru: 'Живые фразы', kk: 'Күнделікті сөйлемдер', es: 'Frases útiles', zh: '常用句子', ja: 'よく使うフレーズ' },
+  listen: { en: 'Listening', ru: 'Аудирование', kk: 'Тыңдалым', es: 'Escuchar', zh: '听力练习', ja: 'リスニング' },
+  review: { en: 'Unit review', ru: 'Итог раздела', kk: 'Бөлім қорытындысы', es: 'Repaso de la unidad', zh: '单元复习', ja: 'ユニットのまとめ' },
+};
+const TIPS = {
+  ...BASE_TIPS,
+  kk: { ...BASE_TIPS.kk, ...MORE_KK_TIPS, ...B1_KK_TIPS, ...XK1.TIPS, ...XK2.TIPS, ...XK3.TIPS, ...XK4.TIPS, ...XK5.TIPS, ...XK6.TIPS, ...XK7.TIPS, ...XK8.TIPS },
+  ru: { ...BASE_TIPS.ru, ...MORE_RU_TIPS, ...B1_RU_TIPS, ...XR1.TIPS, ...XR2.TIPS, ...XR3.TIPS, ...XR4.TIPS, ...XR5.TIPS, ...XR6.TIPS, ...XR7.TIPS, ...XR8.TIPS },
+};
+// Units written only with English meanings get the learner's own language where a translation exists:
+// Russian for Russian speakers learning Kazakh, Kazakh for Kazakh speakers learning Russian.
+// A key "lessonId|text" gives the meaning in one lesson only (the same word can mean different things).
+const NATIVE_TR = {
+  'ru>kk': {
+    ...TR_RU_A.TR, ...TR_RU_B.TR,
+    'k7l2|жас': 'возраст|лет', 'k16l1|жас': 'молодой|молодая',
+    'k7l3|баға': 'цена', 'k20l2|баға': 'оценка',
+    'k24l3|шақыру': 'вызывать|звать', 'k28l4|шақыру': 'приглашать|звать',
+  },
+  'kk>ru': {
+    ...TR_KK_A.TR, ...TR_KK_B.TR,
+    'r16l1|высокий': 'ұзын бойлы|биік', 'r24l4|высокий': 'биік',
+    'r16l4|больше': 'үлкенірек|үлкен', 'r24l3|больше': 'көбірек|көп',
+    'r16l4|меньше': 'кішірек|кіші', 'r24l3|меньше': 'азырақ|аз',
+    'r16l3|интересно': 'қызықты|қызық', 'r28l3|интересно': 'қызық екен|білгім келеді',
+    'Мне не холодно.': 'Мен тоңып тұрған жоқпын.|Мен тоңбаймын.',
+  },
+};
+const NATIVE_TIPS = {
+  'ru>kk': { ...TR_RU_A.TIPS, ...TR_RU_B.TIPS },
+  'kk>ru': { ...TR_KK_A.TIPS, ...TR_KK_B.TIPS },
+};
+// Alphabet units a learner can skip: Kazakh speakers already read the Russian (Cyrillic) letters.
+const KNOWS_SCRIPT = { 'kk>ru': true };
+import { PICS } from './course/pics.js';
+import { tokens, main, alts, NOSPACE } from './util.js';
+
+const titleIn = (t, lang) => (typeof t === 'string' ? t : t[lang] || t.en);
+// "你好~nǐ hǎo" -> { text: '你好', read: 'nǐ hǎo' }
+const split = (s) => {
+  const [text, read = ''] = String(s).split('~');
+  return { text, read };
+};
+
+// Two words that are the same in the language learned (Kazakh "ол" = he and she) become one card.
+function mergeSame(list) {
+  const out = [];
+  for (const w of list) {
+    const same = out.find((x) => main(x.t).toLowerCase() === main(w.t).toLowerCase());
+    if (same) same.n = `${main(same.n)} / ${main(w.n)}|${same.n}|${w.n}`;
+    else out.push({ ...w });
+  }
+  return out;
+}
+
+const cache = new Map();
+export function buildCourse(native, target) {
+  const key = `${native}>${target}`;
+  if (cache.has(key)) return cache.get(key);
+  const ti = COLS.indexOf(target);
+  const ni = COLS.indexOf(native);
+  const ntr = NATIVE_TR[key] || {};
+  // n: the meaning; nl: the language it is written in (English when there is no translation yet)
+  const mean = (text, en, lid) => {
+    const tr = ntr[`${lid}|${text}`] || ntr[text];
+    return tr ? { n: tr, nl: native } : { n: en, nl: 'en' };
+  };
+  const item = (row, extra, lid) => {
+    if (extra) return { t: row[0], ...mean(row[0], row[1], lid), read: '', pic: row[2] || '' };
+    const a = split(row[ti]);
+    const b = split(row[ni]);
+    return { t: a.text, n: b.text, nl: native, read: a.read, nread: b.read, pic: PICS[main(row[0])] || '' };
+  };
+  const kindLessons = (u) => {
+    if (u.lessons.some((l) => l.alpha)) return [];
+    const ps = u.phr ? u : PS[target]?.[u.id];
+    const base = (k, title) => ({ id: u.id + k, unit: u.id, alpha: false, title, words: [], sents: [], talk: [] });
+    const out = [];
+    if (ps?.phr) out.push({ ...base('p', titleIn(KIND_TITLE.phr, native)), kind: 'phr', sents: ps.phr.map((r) => item(r, true, u.id + 'p')) });
+    if (ps?.story) {
+      // a line of a story: { who: '' (narrator) or a name, t, n, nl }
+      const lines = ps.story.lines.map(([who, tt, n]) => ({ who, t: tt, ...mean(tt, n, u.id + 's') }));
+      out.push({ ...base('s', titleIn(ps.story.title, native)), kind: 'story', story: lines });
+    }
+    out.push({ ...base('h', titleIn(KIND_TITLE.listen, native)), kind: 'listen' });
+    out.push({ ...base('r', titleIn(KIND_TITLE.review, native)), kind: 'review' });
+    return out;
+  };
+  const mk = (u, extra) => ({
+    id: u.id, icon: u.icon, extra, level: u.level || 'A1', title: titleIn(u.title, native), tip: NATIVE_TIPS[key]?.[u.id] || TIPS[target]?.[u.id] || '',
+    lessons: [
+      ...u.lessons.map((l) => ({
+        id: l.id, unit: u.id, alpha: !!l.alpha, title: titleIn(l.title, native),
+        words: mergeSame(l.words.map((r) => item(r, extra, l.id))), sents: l.sents.map((r) => item(r, extra, l.id)),
+        // a short dialogue: lines of { who: 'A'|'B', t: text, n: English }
+        talk: (l.talk || []).map(([who, tt, n]) => ({ who, t: tt, ...(extra ? mean(tt, n, l.id) : { n, nl: 'en' }) })),
+      })),
+      ...kindLessons(u),
+    ],
+  });
+  const ex = EXTRA[target] || {};
+  const units = [...(KNOWS_SCRIPT[key] ? [] : ex.before || []).map((u) => mk(u, true)), ...CORE.map((u) => mk(u, false)), ...(ex.after || []).map((u) => mk(u, true)), ...(MORE[target] || []).map((u) => mk(u, true))];
+  units.forEach((u, i) => (u.n = i + 1));
+  const lessons = units.flatMap((u) => u.lessons);
+  // Up to three example sentences for every word, so a new word is seen in use. Only sentences the learner can
+  // already understand: from this lesson or an earlier one, and mostly made of words taught before (or now).
+  const pos = new Map(lessons.map((l, i) => [l, i]));
+  const stemOf = (x) => x.slice(0, 4);
+  const taughtAt = new Map(); // a word stem -> the first lesson that teaches it
+  lessons.forEach((l, i) => {
+    if (l.alpha) return;
+    for (const w of l.words) for (const x of tokens(main(w.t).toLowerCase(), target)) if (!taughtAt.has(stemOf(x))) taughtAt.set(stemOf(x), i);
+  });
+  // every taught single word: a form like "дорого" is its own word, not a form of "дорога"
+  const taughtForms = new Set();
+  for (const l of lessons) if (!l.alpha) for (const w of l.words) for (const f of alts(w.t)) taughtForms.add(main(f).toLowerCase());
+  const pool = []; // { s, i, toks }
+  const byStart = new Map(); // first 3 letters of a word in a sentence -> sentences
+  lessons.forEach((l, i) => {
+    if (l.alpha) return;
+    for (const s of [...l.sents, ...(l.talk || [])]) {
+      const toks = tokens(main(s.t).toLowerCase(), target);
+      const e = { s, i, toks };
+      pool.push(e);
+      for (const x of new Set(toks.map((x) => x.slice(0, 3)))) {
+        if (!byStart.has(x)) byStart.set(x, []);
+        byStart.get(x).push(e);
+      }
+    }
+  });
+  const findExs = (w, l) => {
+    const key = main(w.t).toLowerCase();
+    const here = pos.get(l);
+    const multi = tokens(key, target).length > 1;
+    const cut = key.length >= 6 ? 2 : key.length >= 4 ? 1 : 0;
+    const stem = key.slice(0, key.length - cut);
+    // is x a form of the word? Kazakh only adds endings (with қ/к/п turning into ғ/г/б before a vowel);
+    // Russian changes the ending: a noun's last vowel, a verb's -ать/-ить/-еть
+    const alt = { 'қ': 'ғ', 'к': 'г', 'п': 'б' };
+    const ruStem = /(ться|тись)$/.test(key) ? key.slice(0, -5) : /[аяеиоу]ть$/.test(key) ? key.slice(0, -3) : /[аяоеыиьйу]$/.test(key) ? key.slice(0, -1) : key;
+    const formOf = (x) => {
+      if (target === 'kk') return x.startsWith(key) || (alt[key.slice(-1)] && x.startsWith(key.slice(0, -1) + alt[key.slice(-1)]));
+      if (target === 'ru') return ruStem.length >= 3 && x.startsWith(ruStem) && x.length <= key.length + 3;
+      return cut && x.startsWith(stem) && x.length <= key.length + 4;
+    };
+    const has = (e) => {
+      const low = main(e.s.t).toLowerCase();
+      if (low === key) return false;
+      if (multi || NOSPACE.has(target)) return low.includes(key);
+      return e.toks.some((x) => x === key || (!taughtForms.has(x) && formOf(x)));
+    };
+    const cands = (multi || NOSPACE.has(target) ? pool : byStart.get(key.slice(0, 3)) || []).filter((e) => e.i <= here && has(e));
+    // how much of the sentence is already known (the new word itself counts as known)
+    const known = (e) => e.toks.filter((x) => (taughtAt.get(stemOf(x)) ?? 1e9) <= here).length / Math.max(1, e.toks.length);
+    const scored = cands.map((e) => ({ e, k: known(e), same: e.i === here }));
+    scored.sort((a, b) => (b.e.toks.length >= 3) - (a.e.toks.length >= 3) || (b.k >= 0.75) - (a.k >= 0.75) || b.same - a.same || b.k - a.k || a.e.toks.length - b.e.toks.length || b.e.i - a.e.i);
+    const out = [];
+    for (const { e } of scored) {
+      if (out.some((o) => main(o.t) === main(e.s.t))) continue;
+      out.push(e.s);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  for (const l of lessons) {
+    if (l.alpha) continue;
+    for (const w of l.words) {
+      w.exs = findExs(w, l);
+      w.ex = w.exs[0] || null;
+    }
+  }
+  // Word hints: every word form of the course -> meaning (and reading).
+  const dict = new Map();
+  for (const l of lessons) {
+    if (l.alpha) continue;
+    for (const w of [...l.words, ...l.sents]) {
+      const toks = tokens(w.t, target);
+      if (toks.length === 1 || l.words.includes(w)) {
+        for (const k of alts(w.t).map((x) => x.toLowerCase())) if (!dict.has(k)) dict.set(k, w);
+        if (toks.length === 1 && !dict.has(toks[0].toLowerCase())) dict.set(toks[0].toLowerCase(), w);
+      }
+    }
+  }
+  // Names keep their capital letter on word tiles.
+  const names = new Map();
+  for (const side of ['t', 'n']) {
+    for (const lang of side === 't' ? [target] : [...new Set([native, 'en'])]) {
+      const set = names.get(lang) || new Set(lang === 'en' ? ['I'] : []);
+      for (const l of lessons) for (const s of [...l.sents, ...(l.story || [])]) if (side === 't' || s.nl === lang) tokens(s[side], lang).forEach((w, i) => i > 0 && /^\p{Lu}/u.test(w) && set.add(w));
+      names.set(lang, set);
+    }
+  }
+  const course = { key, native, target, units, lessons, dict, names };
+  cache.set(key, course);
+  return course;
+}
+
+// A word as it stands in a sentence -> the taught word it comes from, and what its endings mean.
+// Kazakh adds endings (ата + м = my grandfather, бақ + атын = used to herd); Russian changes them (дорогу -> дорога).
+const KK_ENDS = [
+  // possession
+  ['ымыз|іміз|мыз|міз', 'our'], ['ыңыз|іңіз|ңыз|ңіз', 'your (polite)'], ['ым|ім|м', 'my'], ['ың|ің|ң', 'your'], ['сы|сі|ы|і', 'his / her'],
+  // plural and cases
+  ['лар|лер|дар|дер|тар|тер', 'plural'], ['нда|нде|да|де|та|те', 'in / at'], ['нан|нен|дан|ден|тан|тен', 'from'],
+  ['ның|нің|дың|дің|тың|тің', 'of'], ['на|не|ға|ге|қа|ке|а|е', 'to'], ['ны|ні|ды|ді|ты|ті|н', 'the (object)'],
+  ['мен|бен|пен', 'with'], ['дай|дей|тай|тей', 'like'], ['дағы|дегі|тағы|тегі', 'which is in'], ['сыз|сіз', 'without'], ['лы|лі|ды|ді|ты|ті', 'with / having'],
+  // verbs
+  ['атын|етін|йтын|йтін', 'used to / who does'], ['ған|ген|қан|кен', 'did / who did'], ['атын|йтын', 'habitual'],
+  ['ады|еді|йды|йді', 'does'], ['мақ|мек|бақ|бек|пақ|пек', 'going to'], ['уға|уге', 'to (do)'], ['у', 'to (do) / doing'],
+  ['ып|іп|п', 'and / having done'], ['а|е|й', 'doing'], ['ма|ме|ба|бе|па|пе', 'not'], ['май|мей|бай|бей|пай|пей', 'not'],
+  ['са|се', 'if'], ['шы|ші', 'please (do)'], ['ңдар|ңдер|ыңдар|іңдер', 'you all (do)'], ['айық|ейік|йық|йік', "let's"],
+  ['ды|ді|ты|ті', 'did'], ['мын|мін|бын|бін|пын|пін', 'I'], ['сың|сің', 'you'], ['сыз|сіз', 'you (polite)'], ['мыз|міз|быз|біз|пыз|піз', 'we'],
+  ['дым|дім|тым|тім', 'I did'], ['дық|дік|тық|тік', 'we did'], ['дың|дің|тың|тің', 'you did'], ['ғым|гім|қым|кім', 'want to'],
+  ['ушы|уші', 'one who does'], ['ар|ер|р', 'will'], ['ғы|гі|қы|кі', 'want'], ['ша|ше', 'in the manner of'], ['дар|дер', 'plural'],
+  ['ақ|ек', 'just'], ['ғой|қой', '(you know)'], ['ма|ме|ба|бе|па|пе', '?'], ['ші|шы', 'please'],
+].flatMap(([forms, gloss]) => forms.split('|').map((f) => [f, gloss]));
+const ENDSET = new Map();
+for (const [f, g] of KK_ENDS) if (!ENDSET.has(f)) ENDSET.set(f, g);
+// split a tail into known endings (longest first), at most four of them
+function splitEnd(tail, depth = 0) {
+  if (!tail) return [];
+  if (depth > 3) return null;
+  for (let n = Math.min(5, tail.length); n >= 1; n--) {
+    const f = tail.slice(0, n);
+    if (!ENDSET.has(f)) continue;
+    const rest = splitEnd(tail.slice(n), depth + 1);
+    if (rest) return [[f, ENDSET.get(f)], ...rest];
+  }
+  return null;
+}
+const KK_ALT = { 'ғ': 'қ', 'г': 'к', 'б': 'п' };
+// a Kazakh verb is taught as "-у" (оқу, бару) or inside a phrase (мал бағу): its stem is what comes before the -у
+function kkVerbs(course) {
+  if (course._verbs) return course._verbs;
+  const v = new Map();
+  for (const [k, d] of [...course.dict].sort((p, q) => p[0].split(' ').length - q[0].split(' ').length)) {
+    if (!alts(d.n).some((m) => /^to\s|ing\b/i.test(m))) continue;
+    const words = k.split(/\s+/);
+    // a single-word verb (жазу) beats a phrase ending in it (жауап жазу)
+    if (words.length > 1 && v.has(words.at(-1).slice(0, -1))) continue;
+    const last = words.at(-1);
+    if (!/у$|ю$/.test(last) || last.length < 3) continue;
+    const st = last.endsWith('ю') ? last.slice(0, -1) + 'й' : last.slice(0, -1);
+    // оқу is оқы- + у: the stem may also end in ы / і
+    for (const x of [st, st + 'ы', st + 'і']) if (!v.has(x)) v.set(x, d);
+  }
+  return (course._verbs = v);
+}
+const tidy = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu, '');
+// The glossary of word forms loads the first time a word is tapped (it is large).
+export async function loadGloss(course) {
+  if (course.gloss || !['kk', 'ru'].includes(course.target)) return;
+  try {
+    const { default: G } = await import(`./gloss-${course.target}.js`);
+    course.gloss = new Map(Object.entries(G).map(([k, v]) => {
+      const [n, how] = v.split(' ~ ');
+      return [k, { t: k, n: n.trim(), how: how?.trim() || '' }];
+    }));
+  } catch {
+    course.gloss = new Map();
+  }
+}
+export function lookupWord(course, w) {
+  const x = tidy(w);
+  const hit = course.dict.get(x);
+  if (hit) return { d: hit };
+  // every word form of the course sentences has a gloss: meaning ~ how it is built
+  const g = course.gloss?.get(x);
+  if (g) return { d: g, how: g.how };
+  if (/^\p{Lu}/u.test(w) && course.names.get(course.target)?.has(w.replace(/[^\p{L}\p{N}'-]/gu, ''))) return { name: true };
+  if (course.target === 'kk') {
+    const verbs = kkVerbs(course);
+    const VERBAL = /^(атын|етін|йтын|йтін|ған|ген|қан|кен|ады|еді|йды|йді|ып|іп|п|у|уға|уге|ды|ді|ты|ті|мақ|мек|са|се|май|мей|ар|ер|р|а|е|й|шы|ші|дым|дім|тым|тім|дық|дік|тық|тік|дың|дің|айық|ейік|йық|йік)$/;
+    const get = (h) => course.dict.get(h) || course.gloss?.get(h);
+    let best = null;
+    for (let n = x.length - 1; n >= 2; n--) {
+      const head = x.slice(0, n);
+      const parts = splitEnd(x.slice(n));
+      if (!parts) continue;
+      const alt = KK_ALT[head.slice(-1)] ? head.slice(0, -1) + KK_ALT[head.slice(-1)] : null;
+      const d = get(head) || (alt && get(alt));
+      const vd = verbs.get(head) || (alt && verbs.get(alt));
+      const verbal = VERBAL.test(parts[0][0]);
+      const hit = verbal && vd ? vd : d || vd;
+      if (!hit) continue;
+      // fewer endings is the likelier reading; then the longer base word
+      const score = parts.length * 10 - n + (hit === vd && !verbal ? 5 : 0) + (hit === d && verbal && !/^(сы|сі|ы|і|да|де|та|те|ды|ді|ты|ті|а|е)$/.test(parts[0][0]) ? 3 : 0);
+      if (!best || score < best.score) best = { d: hit, score, end: x.slice(n), parts };
+    }
+    if (best) return { d: best.d, base: main(best.d.t).toLowerCase(), end: best.end, gloss: best.parts.map((p) => p[1]).filter((g, i, a) => a.indexOf(g) === i).join(' + ') };
+  }
+  if (course.target === 'ru' && x.length > 3) {
+    for (let n = x.length - 1; n >= Math.max(3, x.length - 4); n--) {
+      const stem = x.slice(0, n);
+      for (const tail of ['', 'а', 'я', 'о', 'е', 'ь', 'й', 'ы', 'и', 'ть', 'ти', 'ый', 'ий', 'ой', 'ая', 'ое', 'ся', 'ться', 'сть']) {
+        const d = course.dict.get(stem + tail) || course.gloss?.get(stem + tail);
+        if (d) return { d, base: stem + tail };
+      }
+    }
+  }
+  return {};
+}
+
+export const lessonKey = (course, l) => `${course.key}:${l.id}`;
+const doneId = (state, course, id) => (state.done[`${course.key}:${id}`]?.n || 0) > 0;
+// A lesson split into short sessions is done when the whole lesson was done before, and a whole lesson
+// is done when all its sessions were (so changing the lesson length never loses progress).
+export const isDone = (state, course, l) =>
+  doneId(state, course, l.id) ||
+  (l.parent ? doneId(state, course, l.parent) : [2, 3].some((n) => [...Array(n)].every((_, i) => doneId(state, course, `${l.id}-${i + 1}`))));
+
+// ---------- short sessions (setting "lesson length": 2, 3 or 5 minutes) ----------
+// 5 minutes: lessons as written. 3 minutes: each lesson in 2 sessions, 2 minutes: in 3. A session keeps its own
+// words and sentences, the dialogue comes in the last one; listening and review get fewer tasks.
+export const partsFor = (min) => (min <= 2 ? 3 : min <= 3 ? 2 : 1);
+const splitCache = new Map();
+export function withSessions(course, min) {
+  const P = partsFor(min);
+  if (P === 1) return course;
+  const key = `${course.key}|${P}`;
+  if (splitCache.has(key)) return splitCache.get(key);
+  const cap = P === 3 ? 10 : 15;
+  const chunk = (arr, n, i) => {
+    const size = Math.ceil(arr.length / n);
+    return arr.slice(i * size, (i + 1) * size);
+  };
+  const split = (l) => {
+    if (l.alpha || l.kind === 'story') return [l];
+    if (l.kind === 'listen' || l.kind === 'review') return [{ ...l, cap }];
+    const n = Math.min(P, Math.ceil((l.kind === 'phr' ? l.sents.length : l.words.length) / (l.kind === 'phr' ? 3 : 2)));
+    if (n <= 1) return [{ ...l, cap }];
+    return Array.from({ length: n }, (_, i) => ({
+      ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap, title: `${l.title} · ${i + 1}/${n}`,
+      words: l.kind === 'phr' ? l.words : chunk(l.words, n, i), sents: chunk(l.sents, n, i), talk: i === n - 1 ? l.talk : [], allWords: l.words,
+    }));
+  };
+  const units = course.units.map((u) => ({ ...u, lessons: u.lessons.flatMap(split) }));
+  const out = { ...course, units, lessons: units.flatMap((u) => u.lessons), parts: P };
+  splitCache.set(key, out);
+  return out;
+}
+// The furthest lesson done (-1 when none). Lessons before it stay open even when not done: ones the level
+// test skipped, or lessons added to the course later.
+export const lastDone = (state, course) => {
+  for (let i = course.lessons.length - 1; i >= 0; i--) if (isDone(state, course, course.lessons[i])) return i;
+  return -1;
+};
+// Where the learner is: the first lesson not done after the furthest one done (or null when all are done).
+export const nextLesson = (state, course) => {
+  const last = lastDone(state, course);
+  return course.lessons.slice(last + 1).find((l) => !isDone(state, course, l)) || course.lessons.find((l) => !isDone(state, course, l)) || null;
+};
+export const unlocked = (state, course, l, last = lastDone(state, course)) => {
+  const i = course.lessons.indexOf(l);
+  return i <= last + 1 || isDone(state, course, l);
+};
+export const COURSE_INFO = { kk: 'full', ru: 'full' };
