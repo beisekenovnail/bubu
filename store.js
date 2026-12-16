@@ -20,9 +20,33 @@ function timedFetch(input, init = {}) {
   }
   return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(timer));
 }
+// Where the sign-in is kept. Some in-app browsers (a link opened from Gmail, for example) refuse or drop
+// localStorage: a copy in memory keeps the person signed in for as long as the page stays open there.
+const memStore = {};
+const authStore = {
+  getItem: (k) => {
+    try {
+      const v = localStorage.getItem(k);
+      if (v != null) return v;
+    } catch {}
+    return memStore[k] ?? null;
+  },
+  setItem: (k, v) => {
+    memStore[k] = v;
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  },
+  removeItem: (k) => {
+    delete memStore[k];
+    try {
+      localStorage.removeItem(k);
+    } catch {}
+  },
+};
 const sb = CLOUD
   ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'la_auth', detectSessionInUrl: true },
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'la_auth', storage: authStore, detectSessionInUrl: true },
       global: { fetch: timedFetch },
     })
   : null;
@@ -339,9 +363,16 @@ function retry() {
 
 let sessionLost = () => {};
 export const onSessionLost = (fn) => (sessionLost = fn);
+// The sign-in is dropped only when Supabase itself says it is gone for good: never because of one failed
+// request, a slow network or the AI. First the saved sign-in is refreshed, then checked again.
 export async function verifySession() {
   if (!CLOUD || !navigator.onLine) return true;
-  const { error } = await sb.auth.getUser();
+  let { error } = await sb.auth.getUser();
+  if (error && error.name !== 'AuthSessionMissingError' && [401, 403].includes(error.status)) {
+    const r = await sb.auth.refreshSession().catch((e) => ({ error: e }));
+    if (!r.error && r.data?.session) error = (await sb.auth.getUser()).error;
+  }
+  if (error && isNetErr(error)) return true;
   if (error && (error.name === 'AuthSessionMissingError' || [401, 403].includes(error.status))) {
     await sb.auth.signOut({ scope: 'local' }).catch(() => {});
     user = null;
@@ -365,7 +396,18 @@ export async function askAI(payload, { cache = true } = {}) {
     data = await window.__mockAI(payload);
   } else {
     if (!navigator.onLine) throw Object.assign(new Error('offline'), { code: 'offline' });
-    const res = await sb.functions.invoke('tutor', { body: payload });
+    // Send the sign-in token itself; if it is missing or old, refresh it first.
+    let { data: sd } = await sb.auth.getSession();
+    let token = sd.session?.access_token;
+    if (!token || (sd.session.expires_at || 0) * 1000 < Date.now() + 30000) {
+      const r = await sb.auth.refreshSession().catch(() => ({}));
+      token = r.data?.session?.access_token || token;
+    }
+    if (!token) {
+      if (!(await verifySession())) throw Object.assign(new Error('signed-out'), { code: 'signed-out' });
+      throw new Error('signed-out');
+    }
+    const res = await sb.functions.invoke('tutor', { body: payload, headers: { Authorization: `Bearer ${token}` } });
     if (res.error && !res.error.context?.status) {
       const slow = /timeout/i.test(`${res.error.context?.name} ${res.error.context?.message} ${res.error.message}`);
       throw Object.assign(new Error(slow ? 'timeout' : 'offline'), { code: slow ? 'timeout' : 'offline' });

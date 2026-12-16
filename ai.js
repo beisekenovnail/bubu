@@ -118,6 +118,7 @@ export function openTutor(native, target, seed = '', { send: autoSend = false } 
     const chip = e.target.closest('[data-chip]');
     if (chip) {
       $('#chatText').value = chip.dataset.chip;
+      fit();
       $('#chatText').focus();
     }
     if (e.target.closest('[data-cretry]')) send(native, target, null);
@@ -125,10 +126,14 @@ export function openTutor(native, target, seed = '', { send: autoSend = false } 
     if (say) speak(say.dataset.say, say.dataset.lang);
   });
   const ta = $('#chatText');
-  ta.addEventListener('input', () => {
+  // The box grows with the text (also text put in by a chip), up to 40% of the screen, then scrolls.
+  function fit() {
     ta.style.height = 'auto';
-    ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
-  });
+    const max = Math.max(96, Math.round(innerHeight * 0.4));
+    ta.style.height = Math.min(max, ta.scrollHeight + 2) + 'px';
+    ta.style.overflowY = ta.scrollHeight + 2 > max ? 'auto' : 'hidden';
+  }
+  ta.addEventListener('input', fit);
   ta.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -140,7 +145,7 @@ export function openTutor(native, target, seed = '', { send: autoSend = false } 
     const text = ta.value.trim();
     if (!text || chat.busy) return;
     ta.value = '';
-    ta.style.height = 'auto';
+    fit();
     send(native, target, text);
   });
   if (seed && autoSend && !chat.busy) {
