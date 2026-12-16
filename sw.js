@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; Supabase calls always go to the network.
-const VERSION = 'bubu-v6';
+const VERSION = 'bubu-v7';
 const SHELL = [
   './', './index.html', './styles.css', './config.js', './app.js', './store.js', './i18n.js', './util.js', './ai.js',
   './art.js', './art/fluent.js', './course.js', './course/b1-kk.js', './course/b1-ru.js', './course/core.js', './course/extra.js',

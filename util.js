@@ -302,7 +302,7 @@ function phoneVoice(text, lang, rate) {
   u.lang = plan.voice.lang;
   u.rate = rate * (plan.voice.lang.toLowerCase().startsWith(lang) ? 0.95 : 0.85);
   speechSynthesis.speak(u);
-  return true;
+  return u;
 }
 export const canSpeak = (lang) =>
   typeof window !== 'undefined' && (RECORDED.has(lang) || ('speechSynthesis' in window && Boolean(voicePlan(lang))));
@@ -328,6 +328,58 @@ export function speak(text, lang, rate = 1) {
       phoneVoice(text, lang, rate);
     });
   return true;
+}
+
+// Reading a whole book: say one text and resolve when it has finished ('end'), or when something
+// else was said or stopSaying() was called ('stop'). Clips are used when recorded, else the phone's voice.
+let pendingSay = null;
+export function stopSaying() {
+  ++sayId;
+  if (player) player.pause();
+  window.speechSynthesis?.cancel();
+  pendingSay?.('stop');
+  pendingSay = null;
+}
+export function sayAndWait(text, lang, rate = 1) {
+  if (typeof window === 'undefined') return Promise.resolve('end');
+  pendingSay?.('stop');
+  const id = ++sayId;
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (how) => {
+      if (done) return;
+      done = true;
+      if (pendingSay === finish) pendingSay = null;
+      resolve(how);
+    };
+    pendingSay = finish;
+    const viaPhone = () => {
+      const u = phoneVoice(text, lang, rate);
+      if (!u || u === true) return finish('end');
+      u.onend = () => finish(id === sayId ? 'end' : 'stop');
+      u.onerror = () => finish(id === sayId ? 'end' : 'stop');
+    };
+    const url = RECORDED.has(lang) && clipUrl(text, lang);
+    if (!url || missing.has(url)) return viaPhone();
+    window.speechSynthesis?.cancel();
+    const p = getPlayer();
+    p.pause();
+    clipBlobUrl(url)
+      .then((u) => {
+        if (id !== sayId) return finish('stop');
+        p.src = u;
+        p.playbackRate = rate;
+        p.onended = () => finish(id === sayId ? 'end' : 'stop');
+        p.onerror = () => finish(id === sayId ? 'end' : 'stop');
+        return p.play();
+      })
+      .catch((e) => {
+        if (id !== sayId) return finish('stop');
+        if (e?.name === 'NotAllowedError') return finish('blocked');
+        missing.add(url);
+        viaPhone();
+      });
+  });
 }
 
 export function toast(text, ms = 2200) {

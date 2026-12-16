@@ -1,7 +1,7 @@
 // Reading: short books. Tap a word for its meaning, tap a sentence number or select text for a
 // translation, save words to practise later.
 import { icon } from './art.js';
-import { $, $$, esc, wrapWords, show, speak, canSpeak, translit, today, LANGS, NOSPACE, hash } from './util.js';
+import { $, $$, esc, wrapWords, show, speak, canSpeak, translit, today, LANGS, NOSPACE, hash, sayAndWait, stopSaying, preloadClips } from './util.js';
 import { t } from './i18n.js';
 import * as S from './store.js';
 import { BOOKS } from './books.js';
@@ -44,15 +44,29 @@ function sentHTML(text, lang) {
 export function openBook(id, native) {
   const b = BOOKS.find((x) => x.id === id);
   if (!b) return;
-  R = { b, tr: trLang(b, native), native, parallel: false, sel: null };
+  R = { b, tr: trLang(b, native), native, parallel: false, sel: null, play: { on: false, i: savedPos(b.id), rate: Number(localStorage.getItem('la_book_rate')) || 1, run: 0 } };
   const el = document.createElement('div');
   el.id = 'reader';
   el.className = 'reader';
   document.body.append(el);
   document.body.classList.add('lsn-open');
   el.addEventListener('click', onClick);
+  el.addEventListener('input', (e) => {
+    if (e.target.id !== 'rpSeek') return;
+    R.play.i = Number(e.target.value);
+    if (R.play.on) {
+      R.play.run++;
+      stopSaying();
+      R.play.on = true;
+    }
+    markPlaying('show');
+  });
+  el.addEventListener('change', (e) => {
+    if (e.target.id === 'rpSeek' && R.play.on) playFrom(Number(e.target.value));
+  });
   document.addEventListener('selectionchange', onSelect);
   paint();
+  if (R.play.i > 0 && canSpeak(b.lang)) markPlaying('show');
 }
 
 function paint() {
@@ -84,14 +98,132 @@ function paint() {
               .join('')}</p>`,
         )
         .join('')}
+      ${canSpeak(b.lang) ? '<div class="rd-pad"></div>' : ''}
       <button class="primary wide rd-done" data-r="done">${S.getState().read[b.id] ? '✓ ' + t('readAgain') : t('finishReading')}</button>
       <p class="muted small center">${t('readHelp')}</p>
     </div>
+    ${canSpeak(b.lang) ? playerHTML() : ''}
     <div class="rd-card" id="rdCard" hidden></div>
     <button class="sel-btn" id="selBtn" data-r="sel" hidden>${t('translateSel')}</button>`;
 }
 
 const sentences = () => R.b.s.filter((s) => s !== '¶');
+
+// ---------- listening to the whole book ----------
+// Sentence by sentence with the recorded voice; pause, go on, step back or forward, drag to any place.
+// Where the listener stopped is kept for each book.
+const POS = 'la_book_pos';
+function savedPos(id) {
+  try {
+    return JSON.parse(localStorage.getItem(POS) || '{}')[id] || 0;
+  } catch {
+    return 0;
+  }
+}
+function keepPos() {
+  try {
+    const all = JSON.parse(localStorage.getItem(POS) || '{}');
+    all[R.b.id] = R.play.i;
+    localStorage.setItem(POS, JSON.stringify(all));
+  } catch {}
+}
+const ICO = {
+  play: '<svg viewBox="0 0 24 24" class="ic"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" class="ic"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+  back: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 5h2.2v14H6zM19 5.5v13L9.5 12z" fill="currentColor"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" class="ic"><path d="M15.8 5H18v14h-2.2zM5 5.5v13L14.5 12z" fill="currentColor"/></svg>',
+};
+function playerHTML() {
+  const n = sentences().length;
+  const { i, on, rate } = R.play;
+  return `<div class="rd-player" id="rdPlayer">
+    <div class="rp-row">
+      <button class="rp-b" data-r="pprev" aria-label="${t('prevSent')}">${ICO.back}</button>
+      <button class="rp-b rp-main" data-r="ptoggle" aria-label="${on ? t('pause') : t('listenBook')}">${on ? ICO.pause : ICO.play}</button>
+      <button class="rp-b" data-r="pnext" aria-label="${t('nextSent')}">${ICO.fwd}</button>
+      <div class="rp-mid">
+        <input type="range" id="rpSeek" min="0" max="${n - 1}" value="${Math.min(i, n - 1)}" aria-label="${t('listenBook')}">
+        <span class="rp-count" id="rpCount">${Math.min(i, n - 1) + 1} / ${n}</span>
+      </div>
+      <button class="rp-speed" data-r="pspeed" aria-label="${t('speed')}">${rate}×</button>
+    </div>
+  </div>`;
+}
+function markPlaying(scroll) {
+  const n = sentences().length;
+  R.play.i = Math.max(0, Math.min(R.play.i, n - 1));
+  $$('.sent.reading').forEach((x) => x.classList.remove('reading'));
+  const el = $(`.sent[data-s="${R.play.i}"]`);
+  if (el && (R.play.on || scroll === 'show' || R.play.i > 0)) {
+    el.classList.add('reading');
+    if (scroll) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  const seek = $('#rpSeek');
+  if (seek) seek.value = R.play.i;
+  const c = $('#rpCount');
+  if (c) c.textContent = `${R.play.i + 1} / ${n}`;
+  const tg = $('[data-r="ptoggle"]');
+  if (tg) {
+    tg.innerHTML = R.play.on ? ICO.pause : ICO.play;
+    tg.setAttribute('aria-label', R.play.on ? t('pause') : t('listenBook'));
+  }
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = R.play.on ? 'playing' : 'paused';
+  keepPos();
+}
+async function playFrom(i) {
+  const list = sentences();
+  const run = ++R.play.run;
+  R.play.i = i;
+  R.play.on = true;
+  $('#rdCard').hidden = true;
+  mediaKeys();
+  const paraEnd = new Set();
+  let k = -1;
+  R.b.s.forEach((s) => (s === '¶' ? paraEnd.add(k) : k++));
+  while (R && R.play.run === run && R.play.i < list.length) {
+    markPlaying(true);
+    preloadClips(list.slice(R.play.i + 1, R.play.i + 4).map((x) => x[0]), R.b.lang);
+    const how = await sayAndWait(list[R.play.i][0], R.b.lang, R.play.rate);
+    if (!R || R.play.run !== run) return;
+    if (how === 'blocked' || how === 'stop') break;
+    await new Promise((r) => setTimeout(r, paraEnd.has(R.play.i) ? 700 : 300));
+    if (!R || R.play.run !== run) return;
+    if (R.play.i >= list.length - 1) {
+      R.play.on = false;
+      R.play.i = 0;
+      markPlaying(false);
+      return;
+    }
+    R.play.i++;
+  }
+  if (R && R.play.run === run) {
+    R.play.on = false;
+    markPlaying(false);
+  }
+}
+function pausePlay() {
+  R.play.run++;
+  R.play.on = false;
+  stopSaying();
+  markPlaying(false);
+}
+function stepPlay(d) {
+  const n = sentences().length;
+  const i = Math.max(0, Math.min(n - 1, R.play.i + d));
+  if (R.play.on) return playFrom(i);
+  R.play.i = i;
+  markPlaying('show');
+}
+function mediaKeys() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: R.b.title, artist: R.b.author, album: 'Bubu' });
+    navigator.mediaSession.setActionHandler('play', () => R && playFrom(R.play.i));
+    navigator.mediaSession.setActionHandler('pause', () => R && pausePlay());
+    navigator.mediaSession.setActionHandler('previoustrack', () => R && stepPlay(-1));
+    navigator.mediaSession.setActionHandler('nexttrack', () => R && stepPlay(1));
+  } catch {}
+}
 function glossOf(word) {
   const g = R.b.gloss || {};
   const k = word.toLowerCase();
@@ -125,7 +257,7 @@ function openWord(el) {
     <div class="rc-sent"><span class="muted small">${LANGS[R.tr].flag}</span> ${esc(s[R.b.to.indexOf(R.tr) + 1])}</div>
     <div class="rc-btns">
       <button class="mini" data-r="save">${saved ? '★ ' + t('saved') : '☆ ' + t('saveWord')}</button>
-      ${canSpeak(R.b.lang) ? `<button class="mini" data-r="saysent">${icon('speaker')} ${t('sentence')}</button>` : ''}
+      ${canSpeak(R.b.lang) ? `<button class="mini" data-r="saysent">${icon('speaker')} ${t('sentence')}</button><button class="mini" data-r="pfrom">${ICO.play} ${t('playFromHere')}</button>` : ''}
       <button class="mini" data-r="explain">${icon('spark')} ${t('explain')}</button>
     </div>
     <div id="rcAI"></div>`);
@@ -163,17 +295,32 @@ function onClick(e) {
   if (el.dataset.say) return speak(el.dataset.say, R.b.lang);
   if (el.classList.contains('w')) {
     if (!document.getSelection()?.isCollapsed) return;
+    if (R.play.on) pausePlay();
     return openWord(el);
   }
   const a = el.dataset.r;
   if (a === 'close') return closeBook();
+  if (a === 'ptoggle') return R.play.on ? pausePlay() : playFrom(R.play.i);
+  if (a === 'pprev') return stepPlay(-1);
+  if (a === 'pnext') return stepPlay(1);
+  if (a === 'pfrom') return playFrom(R.cur.si);
+  if (a === 'pspeed') {
+    const order = [1, 0.85, 0.7];
+    R.play.rate = order[(order.indexOf(R.play.rate) + 1) % order.length];
+    localStorage.setItem('la_book_rate', String(R.play.rate));
+    el.textContent = R.play.rate + '×';
+    if (R.play.on) playFrom(R.play.i);
+    return;
+  }
   if (a === 'parallel') {
     R.parallel = !R.parallel;
-    return paint();
+    paint();
+    return markPlaying(R.play.on ? false : null);
   }
   if (a === 'tr') {
     R.tr = el.dataset.lang;
-    return paint();
+    paint();
+    return markPlaying(R.play.on ? false : null);
   }
   if (a === 'cardclose') {
     $('#rdCard').hidden = true;
@@ -209,7 +356,9 @@ function onClick(e) {
 }
 
 export function closeBook() {
-  speechSynthesis?.cancel?.();
+  if (R) R.play.run++;
+  stopSaying();
+  if ('mediaSession' in navigator) for (const k of ['play', 'pause', 'previoustrack', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch {}
   document.removeEventListener('selectionchange', onSelect);
   $('#reader')?.remove();
   document.body.classList.remove('lsn-open');
