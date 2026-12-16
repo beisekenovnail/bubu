@@ -9,6 +9,8 @@ import * as TR_RU_A from './course/tr-ru-a.js';
 import * as TR_RU_B from './course/tr-ru-b.js';
 import * as TR_KK_A from './course/tr-kk-a.js';
 import * as TR_KK_B from './course/tr-kk-b.js';
+import * as ZH_KK from './course/zh-kk.js';
+import * as ZH_RU from './course/zh-ru.js';
 import * as XK1 from './course/x-kk-1.js';
 import * as XK2 from './course/x-kk-2.js';
 import * as XK3 from './course/x-kk-3.js';
@@ -62,6 +64,8 @@ const NATIVE_TR = {
     'k7l3|баға': 'цена', 'k20l2|баға': 'оценка',
     'k24l3|шақыру': 'вызывать|звать', 'k28l4|шақыру': 'приглашать|звать',
   },
+  'zh>kk': ZH_KK.TR,
+  'zh>ru': ZH_RU.TR,
   'kk>ru': {
     ...TR_KK_A.TR, ...TR_KK_B.TR,
     'r16l1|высокий': 'ұзын бойлы|биік', 'r24l4|высокий': 'биік',
@@ -74,13 +78,17 @@ const NATIVE_TR = {
 const NATIVE_TIPS = {
   'ru>kk': { ...TR_RU_A.TIPS, ...TR_RU_B.TIPS },
   'kk>ru': { ...TR_KK_A.TIPS, ...TR_KK_B.TIPS },
+  'zh>kk': ZH_KK.TIPS,
+  'zh>ru': ZH_RU.TIPS,
 };
 // Alphabet units a learner can skip: Kazakh speakers already read the Russian (Cyrillic) letters.
 const KNOWS_SCRIPT = { 'kk>ru': true };
 import { PICS } from './course/pics.js';
 import { tokens, main, alts, NOSPACE } from './util.js';
 
-const titleIn = (t, lang) => (typeof t === 'string' ? t : t[lang] || t.en);
+// Chinese titles come from a table keyed by the English title.
+const ZH_TITLES = { ...ZH_KK.TITLES, ...ZH_RU.TITLES };
+const titleIn = (t, lang) => (typeof t === 'string' ? (lang === 'zh' && ZH_TITLES[t]) || t : t[lang] || (lang === 'zh' && ZH_TITLES[t.en]) || t.en);
 // "你好~nǐ hǎo" -> { text: '你好', read: 'nǐ hǎo' }
 const split = (s) => {
   const [text, read = ''] = String(s).split('~');
@@ -138,7 +146,7 @@ export function buildCourse(native, target) {
         id: l.id, unit: u.id, alpha: !!l.alpha, title: titleIn(l.title, native),
         words: mergeSame(l.words.map((r) => item(r, extra, l.id))), sents: l.sents.map((r) => item(r, extra, l.id)),
         // a short dialogue: lines of { who: 'A'|'B', t: text, n: English }
-        talk: (l.talk || []).map(([who, tt, n]) => ({ who, t: tt, ...(extra ? mean(tt, n, l.id) : { n, nl: 'en' }) })),
+        talk: (l.talk || []).map(([who, tt, n]) => ({ who, t: tt, ...mean(tt, n, l.id) })),
       })),
       ...kindLessons(u),
     ],

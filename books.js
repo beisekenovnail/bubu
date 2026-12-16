@@ -6,76 +6,11 @@
 // The other stories were written for this app.
 
 import KK from './books-kk.js';
+import RU from './books-ru.js';
 
 export const BOOKS = [
   ...KK,
-  {
-    id: 'ru-anna', lang: 'ru', to: ['en'], level: 'A1', title: 'Утро Анны', sub: 'Anna’s day', author: 'Bubu',
-    s: [
-      ['Анна живёт в Москве.', 'Anna lives in Moscow.'],
-      ['Каждое утро она встаёт в семь часов.', 'Every morning she gets up at seven o’clock.'],
-      ['Сначала она пьёт кофе и ест хлеб с сыром.', 'First she drinks coffee and eats bread with cheese.'],
-      ['Потом Анна идёт на работу.', 'Then Anna goes to work.'],
-      '¶',
-      ['Она работает в школе.', 'She works at a school.'],
-      ['Анна — учитель английского языка.', 'Anna is an English teacher.'],
-      ['Её ученики очень любят английский.', 'Her students really love English.'],
-      '¶',
-      ['Вечером Анна читает книгу или смотрит фильм.', 'In the evening Anna reads a book or watches a film.'],
-      ['В десять часов она ложится спать.', 'At ten o’clock she goes to bed.'],
-    ],
-    gloss: {
-      анна: 'Anna', живёт: 'lives', в: 'in, at', москве: 'Moscow (in Moscow)', каждое: 'every', утро: 'morning (каждое утро = every morning)',
-      она: 'she', встаёт: 'gets up', семь: 'seven', часов: 'o’clock, hours', сначала: 'first, at first', пьёт: 'drinks', кофе: 'coffee', и: 'and',
-      ест: 'eats', хлеб: 'bread', с: 'with', сыром: 'cheese (with cheese)', потом: 'then, after that', идёт: 'goes (on foot)', на: 'to, on',
-      работу: 'work (to work)', работает: 'works', школе: 'school (at school)', учитель: 'teacher', английского: 'English (of English)',
-      языка: 'language (of language)', её: 'her', ученики: 'students, pupils', очень: 'very, really', любят: 'love', английский: 'English',
-      вечером: 'in the evening', читает: 'reads', книгу: 'a book (as object)', или: 'or', смотрит: 'watches', фильм: 'film, movie',
-      десять: 'ten', ложится: 'lies down', спать: 'to sleep (ложиться спать = to go to bed)',
-    },
-  },
-  {
-    id: 'ru-kostochka', lang: 'ru', to: ['en'], level: 'B1', title: 'Косточка', sub: 'The plum stone', author: 'Лев Толстой (1872)',
-    s: [
-      ['Купила мать слив и хотела их дать детям после обеда.', 'Mother bought some plums and wanted to give them to the children after dinner.'],
-      ['Они лежали на тарелке.', 'They were lying on a plate.'],
-      ['Ваня никогда не ел слив и все нюхал их.', 'Vanya had never eaten plums and kept sniffing them.'],
-      ['И очень они ему нравились.', 'And he liked them very much.'],
-      ['Очень хотелось съесть.', 'He really wanted to eat one.'],
-      ['Он все ходил мимо слив.', 'He kept walking past the plums.'],
-      ['Когда никого не было в горнице, он не удержался, схватил одну сливу и съел.', 'When there was nobody in the room, he could not resist, grabbed one plum and ate it.'],
-      '¶',
-      ['Перед обедом мать сочла сливы и видит — одной нет.', 'Before dinner mother counted the plums and sees that one is missing.'],
-      ['Она сказала отцу.', 'She told father.'],
-      ['За обедом отец и говорит: «А что, дети, не съел ли кто-нибудь одну сливу?»', 'At dinner father says: "Well, children, has anyone eaten a plum?"'],
-      ['Все сказали: «Нет».', 'Everyone said: "No."'],
-      ['Ваня покраснел как рак и сказал тоже: «Нет, я не ел».', 'Vanya turned as red as a lobster and also said: "No, I didn’t eat it."'],
-      '¶',
-      ['Тогда отец сказал: «Что съел кто-нибудь из вас, это нехорошо; но не в том беда.', 'Then father said: "That one of you ate it is not good; but that is not the trouble.'],
-      ['Беда в том, что в сливах есть косточки, и если кто не умеет их есть и проглотит косточку, то через день умрет.', 'The trouble is that plums have stones, and if someone does not know how to eat them and swallows a stone, he will die within a day.'],
-      ['Я этого боюсь».', 'That is what I am afraid of."'],
-      '¶',
-      ['Ваня побледнел и сказал: «Нет, я косточку бросил за окошко».', 'Vanya turned pale and said: "No, I threw the stone out of the window."'],
-      ['И все засмеялись, а Ваня заплакал.', 'And everyone laughed, and Vanya began to cry.'],
-    ],
-    gloss: {
-      купила: 'bought (she)', мать: 'mother', слив: 'plums (of plums)', и: 'and', хотела: 'wanted (she)', их: 'them', дать: 'to give',
-      детям: 'to the children', после: 'after', обеда: 'dinner, lunch (after dinner)', они: 'they', лежали: 'were lying', на: 'on',
-      тарелке: 'plate (on a plate)', ваня: 'Vanya (short for Ivan)', никогда: 'never', не: 'not', ел: 'ate, had eaten (he)', все: 'kept (doing); everyone',
-      нюхал: 'sniffed', очень: 'very', ему: 'to him', нравились: 'were pleasing (ему нравились = he liked)', хотелось: 'wanted (impersonal: he felt like)',
-      съесть: 'to eat up', он: 'he', ходил: 'walked', мимо: 'past', когда: 'when', никого: 'nobody', было: 'was', в: 'in', горнице: 'the room (old word)',
-      удержался: 'held back (не удержался = could not resist)', схватил: 'grabbed', одну: 'one', сливу: 'plum (as object)', съел: 'ate up',
-      перед: 'before', обедом: 'dinner (before/at dinner)', сочла: 'counted (old form of сосчитала)', сливы: 'plums', видит: 'sees', одной: 'one (of them)',
-      нет: 'no; is missing', она: 'she', сказала: 'said, told (she)', отцу: 'to father', за: 'at; behind, out of', отец: 'father', говорит: 'says',
-      а: 'and, but; well', что: 'what; that', дети: 'children', ли: 'question particle', 'кто-нибудь': 'anyone, someone', сказали: 'said (they)',
-      покраснел: 'turned red', как: 'like, as', рак: 'crayfish, lobster (красный как рак = red as a lobster)', сказал: 'said (he)', тоже: 'too, also',
-      я: 'I', тогда: 'then', из: 'of, from', вас: 'you (of you)', это: 'this, it', нехорошо: 'not good', но: 'but', том: 'that (в том = in that)',
-      беда: 'trouble, misfortune', сливах: 'plums (in plums)', есть: 'there are; to eat', косточки: 'stones, pits', если: 'if', кто: 'who; someone',
-      умеет: 'knows how', проглотит: 'swallows (will swallow)', косточку: 'a stone (as object)', то: 'then', через: 'in, after (через день = in a day)',
-      день: 'day', умрет: 'will die', этого: 'this, that (of this)', боюсь: 'I am afraid', побледнел: 'turned pale', бросил: 'threw', окошко: 'little window',
-      засмеялись: 'started laughing', заплакал: 'started crying',
-    },
-  },
+  ...RU,
   {
     id: 'es-madrid', lang: 'es', to: ['en'], level: 'A1', title: 'Un día en Madrid', sub: 'A day in Madrid', author: 'Bubu',
     s: [

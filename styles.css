@@ -1080,3 +1080,20 @@ h1, h2, b, .q { font-weight: 800; }
 .reader:has(.rd-player) .rd-card { bottom: calc(80px + var(--safe-b)); }
 .reader:has(.rd-player) .sel-btn { bottom: calc(92px + var(--safe-b)); }
 .rc-btns .mini .ic { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* daily reminder row */
+.rm-ctl { display: flex; align-items: center; gap: 8px; }
+.set-row.sub { min-height: 44px; gap: 8px; }
+.set-row.sub .muted { flex: 1; min-width: 0; }
+.set-note { font-size: 13px; line-height: 1.4; color: var(--muted); padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
+.set-note.err { color: var(--bad, #e5484d); }
+.spin.sm { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; }
+
+/* "Did you know?" fact card */
+.card.fact { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 14px 14px 14px 16px; margin-top: 12px; font: inherit; color: var(--text); border-left: 4px solid var(--sun); cursor: pointer; }
+.fact-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sun-soft); color: #c79200; }
+.fact-ic .ic { width: 20px; height: 20px; }
+.fact-tx { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.fact-tx small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.fact-nx { flex: none; align-self: center; font-size: 22px; color: var(--muted); }
+.res-fact { margin: 4px 0 14px; animation: titleIn .5s ease both .9s; }

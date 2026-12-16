@@ -1,4 +1,5 @@
 // App shell: sign-in, first-run setup (languages, level), the four tabs and the result screens.
+import FACTS from './facts.js';
 import { $, $$, esc, today, addDays, LANGS, LANG_IDS, show, main, speak, canSpeak, translit, toast } from './util.js';
 import { t, setLang, uiLang } from './i18n.js';
 import * as S from './store.js';
@@ -149,6 +150,7 @@ function afterLogin() {
   else S.setPrefs({ native: uiLang(), goal: 20, audio: true });
   applyTheme();
   S.startSync();
+  S.refreshReminders(prefs().native || uiLang());
   ui.tab = 'learn';
   if (!prefs().target || !S.getState().courses[pairKey()]) ui.ob = { step: prefs().target ? 'level' : 'native', fresh: !prefs().target };
 }
@@ -287,6 +289,19 @@ function headerHTML() {
   </header>`;
 }
 
+// "Did you know?" — a fact about Kazakhstan in the learner's language (English for languages without a version).
+// Each finished lesson moves to the next fact; a tap shows the next one too.
+const factLang = () => (['kk', 'ru', 'en', 'zh'].includes(prefs().native) ? prefs().native : 'en');
+const factNo = () => Number(localStorage.getItem('la_fact') || 0) % (FACTS.length || 1);
+const nextFact = () => localStorage.setItem('la_fact', String(factNo() + 1));
+function factHTML(cls = '') {
+  const f = FACTS[factNo()];
+  if (!f) return '';
+  const inner = `<span class="fact-ic">${icon('bulb')}</span><span class="fact-tx"><small>${t('didYouKnow')}</small>${esc(f[factLang()] || f.en)}</span>`;
+  if (cls) return `<div class="card fact ${cls}">${inner}</div>`;
+  return `<button class="card fact" data-act="fact" aria-label="${t('didYouKnow')}">${inner}<span class="fact-nx" aria-hidden="true">›</span></button>`;
+}
+
 function learnHTML() {
   const c = course();
   const st = S.getState();
@@ -305,6 +320,7 @@ function learnHTML() {
     ${nx ? `<button class="primary wide go" data-act="lesson" data-id="${nx.id}"><span>${t('continue')}</span><small>${esc(t('unitN', { n: nu.n }))} · ${esc(nx.title)}</small></button>` : `<div class="center muted">${icon('trophy')} ${t('courseDone')}</div>`}
     <button class="secondary" data-act="practice" ${learnedN ? '' : 'disabled'}>${icon('repeat')} ${t('practice')}${dueN ? ` · ${t('dueN', { n: dueN })}` : ''}</button>
   </section>
+  ${factHTML()}
   <div class="units">${c.units
     .map((u, i) => {
       const doneN = u.lessons.filter((l) => isDone(st, c, l)).length;
@@ -383,6 +399,33 @@ function wordsHTML() {
       .join('')}</div>` : `<div class="empty">${showHard ? cat('tabby', 'loaf') : cat('grey', 'sleep')}<p>${showHard ? t('noHard') : t('noWords')}</p></div>`}`;
 }
 
+// Daily reminder: a toggle, the hour, a test button, and a plain message when it cannot work here.
+function remindHTML() {
+  const r = S.remindPref();
+  const st = ui.remind || {};
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const row = `<div class="set-row"><span>${t('remind')}</span><span class="rm-ctl">${
+    r.on ? `<select class="field sm" data-act="remindhour" aria-label="${t('remind')}">${hours.map((h) => `<option value="${h}" ${h === r.hour ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>` : ''
+  }${st.busy ? '<span class="spin sm"></span>' : `<button class="toggle ${r.on ? 'on' : ''}" data-act="remind" aria-label="${t('remind')}"><i></i></button>`}</span></div>`;
+  const note = st.msg ? `<div class="set-note ${st.err ? 'err' : ''}">${esc(st.msg)}${st.retry ? ` <button class="link" data-act="${st.retry}">${t('retry')}</button>` : ''}</div>` : '';
+  const test = r.on && !st.busy ? `<div class="set-row sub"><span class="muted small">${t('remindAt', { h: String(r.hour).padStart(2, '0') + ':00' })}</span><button class="mini" data-act="remindtest">${icon('bell')} ${t('remindTest')}</button></div>` : '';
+  const ios = !r.on && S.CLOUD && S.isIOS() && !S.isStandalone() ? `<div class="set-note">${t('remindIOS')}</div>` : '';
+  return row + test + note + ios;
+}
+const remindMsg = (e) => ({ local: t('remindLocal'), ios: t('remindIOS'), unsupported: t('remindNo'), denied: t('remindDenied'), offline: t('aiOffline'), timeout: t('aiTimeout'), 'signed-out': t('signedOut') })[e?.code] || t('remindErr');
+async function remindRun(fn, retry, ok) {
+  ui.remind = { busy: true };
+  render();
+  try {
+    await fn();
+    ui.remind = ok ? { msg: ok } : {};
+  } catch (e) {
+    const net = ['offline', 'timeout'].includes(e?.code) || !e?.code;
+    ui.remind = { msg: remindMsg(e), err: true, retry: net ? retry : '' };
+  }
+  render();
+}
+
 function meHTML() {
   const st = S.getState();
   const u = S.me();
@@ -405,6 +448,7 @@ function meHTML() {
     <div class="set-row"><span>${t('lessonLen')}</span><div class="seg sm">${SESS.map((m) => `<button class="${m === sessMin() ? 'on' : ''}" data-act="sessmin" data-v="${m}">${t('minN', { n: m })}</button>`).join('')}</div></div>
     <div class="set-row"><span>${t('dailyGoal')}</span><select class="field sm" data-act="setgoal">${GOALS.map((g, i) => `<option value="${g}" ${g === goal() ? 'selected' : ''}>${t('goal' + i)} · ${g} XP</option>`).join('')}</select></div>
     ${p.target === 'ru' && (window.SpeechRecognition || window.webkitSpeechRecognition) ? `<div class="set-row"><span>${t('speakTasks')}</span><button class="toggle ${p.speakTasks !== false ? 'on' : ''}" data-act="speaktasks" aria-label="${t('speakTasks')}"><i></i></button></div>` : ''}
+    ${remindHTML()}
     <div class="set-row"><span>${t('sound')}</span><button class="toggle ${p.audio !== false ? 'on' : ''}" data-act="audio" aria-label="${t('sound')}"><i></i></button></div>
     <div class="set-row"><span>${t('theme')}</span><div class="seg sm">${['auto', 'light', 'dark'].map((x) => `<button class="${th === x ? 'on' : ''}" data-act="theme" data-v="${x}">${t('theme_' + x)}</button>`).join('')}</div></div>
   </section>
@@ -635,6 +679,7 @@ function resultScreen(r, kind, streakInfo) {
       <div class="rs tm"><small>${t('time')}</small><b>${icon('clock')}${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, '0')}</b></div>
     </div>
     ${streakInfo?.first ? `<div class="res-streak"><div class="flame">${fire()}</div><b>${t('streakDays', { n: streakInfo.after })}</b><p class="muted small">${streakInfo.after > streakInfo.before ? t('streakUp') : ''}</p>${weekHTML()}</div>` : ''}
+    ${(nextFact(), factHTML('res-fact'))}
     <button class="primary wide" data-res="ok">${t('continue')}</button>
   </div>`;
   // numbers count up
@@ -749,6 +794,7 @@ async function onAct(e) {
       ui.msg = '';
       return render();
     case 'tab':
+      ui.remind = null;
       // each tab keeps its place; the Learn tab opens at the current lesson, and tapping the open tab again
       // goes back there (or to the top of the other tabs)
       ui.scrollMem[ui.tab] = window.scrollY;
@@ -866,6 +912,14 @@ async function onAct(e) {
       S.setPrefs({ sessMin: Number(v) });
       ui.followCur = true;
       return render();
+    case 'fact':
+      nextFact();
+      return render();
+    case 'remind':
+      if (S.remindPref().on) return remindRun(() => S.disableReminders(), '');
+      return remindRun(() => S.enableReminders(S.remindPref().hour, prefs().native), 'remind');
+    case 'remindtest':
+      return remindRun(() => S.testReminder(), 'remindtest', t('remindSent'));
     case 'theme':
       S.setPrefs({ theme: v });
       applyTheme();
@@ -941,6 +995,7 @@ app.addEventListener('change', (e) => {
     render();
   }
   if (a === 'setgoal') S.setPrefs({ goal: Number(e.target.value) });
+  if (a === 'remindhour') remindRun(() => S.enableReminders(Number(e.target.value), prefs().native), 'remind');
 });
 app.addEventListener('submit', (e) => {
   if (e.target.id === 'authForm') {

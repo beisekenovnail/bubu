@@ -386,6 +386,64 @@ export async function verifySession() {
 // Answers are kept on the phone, so the same question is never paid for twice.
 const AI_CACHE = 'la_ai_cache';
 let aiCache = readJSON(AI_CACHE, {});
+// ---------- daily reminders (Web Push, sent by the "remind" function even when the app is closed) ----------
+// The choice is kept per device (a phone subscribes, not an account): la_remind = { on, hour }.
+const REMIND = 'la_remind';
+const fail = (code) => Object.assign(new Error(code), { code });
+const inTime = (p, ms = 15000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(fail('timeout')), ms))]);
+export const remindPref = () => ({ on: false, hour: 19, ...readJSON(REMIND, {}) });
+export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+
+export async function enableReminders(hour, lang) {
+  if (!CLOUD) throw fail('local');
+  if (!pushSupported()) throw fail(isIOS() && !isStandalone() ? 'ios' : 'unsupported');
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw fail('denied');
+  if (!navigator.onLine) throw fail('offline');
+  const reg = await inTime(navigator.serviceWorker.ready, 10000);
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const res = await inTime(sb.functions.invoke('remind', { method: 'GET' }));
+    if (res.error || !res.data?.key) throw fail('offline');
+    sub = await inTime(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64url(res.data.key) }));
+  }
+  const j = sub.toJSON();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const { error } = await inTime(sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: user.id, p256dh: j.keys.p256dh, auth: j.keys.auth, tz, hour, lang }));
+  if (error) throw error;
+  writeJSON(REMIND, { on: true, hour });
+}
+
+export async function disableReminders() {
+  writeJSON(REMIND, { ...remindPref(), on: false });
+  if (!CLOUD || !pushSupported()) return;
+  const reg = await inTime(navigator.serviceWorker.ready, 10000).catch(() => null);
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return;
+  await inTime(sb.from('push_subs').delete().eq('endpoint', sub.endpoint)).catch(() => {});
+  await sub.unsubscribe().catch(() => {});
+}
+
+// Sends one reminder now to this account's phones.
+export async function testReminder() {
+  if (!navigator.onLine) throw fail('offline');
+  const { data: sd } = await sb.auth.getSession();
+  const token = sd.session?.access_token;
+  if (!token) throw fail('signed-out');
+  const res = await inTime(sb.functions.invoke('remind', { body: { test: true }, headers: { Authorization: `Bearer ${token}` } }));
+  if (res.error) throw fail(res.error.context?.status ? 'error' : 'offline');
+  if (!res.data?.results?.includes('sent')) throw fail('error');
+}
+
+// On start: keep this phone's subscription, time zone and language up to date (quietly).
+export function refreshReminders(lang) {
+  const p = remindPref();
+  if (p.on && CLOUD && user && navigator.onLine && pushSupported() && Notification.permission === 'granted') enableReminders(p.hour, lang).catch(() => {});
+}
+
 export async function askAI(payload, { cache = true } = {}) {
   const key = cache && CLOUD ? JSON.stringify(payload) : ''; // test answers in local mode are never kept
   if (key && aiCache[key]) return aiCache[key].v;
