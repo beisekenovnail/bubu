@@ -31,6 +31,7 @@ import * as PSK1 from './course/ps-kk-1.js';
 import * as PSK2 from './course/ps-kk-2.js';
 import * as PSR1 from './course/ps-ru-1.js';
 import * as PSR2 from './course/ps-ru-2.js';
+import { EN_UNITS, EN_FIELDS } from './course/en-index.js';
 
 // Kazakh and Russian go from zero to B1; B2 and C1 come later.
 // Units from several files, kept in level order (A1, then A2, then B1); within a level, in file order.
@@ -106,10 +107,43 @@ function mergeSame(list) {
   return out;
 }
 
+// English (for Russian and Chinese speakers): the fields a learner can pick and the ones picked.
+export const enFieldsFor = (native) => Object.keys(EN_FIELDS).filter((f) => EN_FIELDS[f].includes(native));
+export const pickedFields = (native, fields) => {
+  const ok = enFieldsFor(native);
+  const got = (fields || []).filter((f) => ok.includes(f));
+  return got.length ? got : ok;
+};
+// The picked fields' units taken in turn (one unit of each field, then the next of each …), so lessons mix them.
+function enUnits(native, fields) {
+  const col = native === 'zh' ? 2 : 1;
+  const nc = native === 'zh' ? 5 : 4;
+  const tt = (x) => (x && (x[native] || x.en)) || '';
+  const mk = (u) => ({
+    id: u.id, icon: u.icon, extra: true, field: u.field, level: u.level || 'B1', title: tt(u.title), tip: (u.tip && u.tip[native]) || '',
+    lessons: [
+      ...u.lessons.map((l) => ({
+        id: l.id, unit: u.id, alpha: false, title: tt(l.title),
+        words: mergeSame((l.words || []).map((r) => ({ t: r[0], n: r[col] || '', nl: native, read: '', pic: r[3] || '', note: r[nc] || '', rude: r[6] || 0 }))),
+        sents: (l.sents || []).map((r) => ({ t: r[0], n: r[col] || '', nl: native, read: '', pic: '' })),
+        talk: (l.talk || []).map((r) => ({ who: r[0], t: r[1], n: r[col + 1] || '', nl: native })),
+        gram: (l.grammar || []).map((r) => ({ s: r[0], ok: r[1], wrong: r[2], why: r[native === 'zh' ? 4 : 3] || '' })),
+      })),
+      { id: u.id + 'h', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.listen, native), words: [], sents: [], talk: [], kind: 'listen' },
+      { id: u.id + 'r', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.review, native), words: [], sents: [], talk: [], kind: 'review' },
+    ],
+  });
+  const by = pickedFields(native, fields).map((f) => EN_UNITS.filter((u) => u.field === f));
+  const out = [];
+  for (let i = 0; by.some((list) => i < list.length); i++) for (const list of by) if (list[i]) out.push(mk(list[i]));
+  return out;
+}
+
 const cache = new Map();
-export function buildCourse(native, target) {
+export function buildCourse(native, target, fields) {
   const key = `${native}>${target}`;
-  if (cache.has(key)) return cache.get(key);
+  const ck = target === 'en' ? `${key}|${pickedFields(native, fields).join(',')}` : key;
+  if (cache.has(ck)) return cache.get(ck);
   const ti = COLS.indexOf(target);
   const ni = COLS.indexOf(native);
   const ntr = NATIVE_TR[key] || {};
@@ -152,7 +186,10 @@ export function buildCourse(native, target) {
     ],
   });
   const ex = EXTRA[target] || {};
-  const units = [...(KNOWS_SCRIPT[key] ? [] : ex.before || []).map((u) => mk(u, true)), ...CORE.map((u) => mk(u, false)), ...(ex.after || []).map((u) => mk(u, true)), ...(MORE[target] || []).map((u) => mk(u, true))];
+  const units =
+    target === 'en'
+      ? enUnits(native, fields)
+      : [...(KNOWS_SCRIPT[key] ? [] : ex.before || []).map((u) => mk(u, true)), ...CORE.map((u) => mk(u, false)), ...(ex.after || []).map((u) => mk(u, true)), ...(MORE[target] || []).map((u) => mk(u, true))];
   units.forEach((u, i) => (u.n = i + 1));
   const lessons = units.flatMap((u) => u.lessons);
   // Up to three example sentences for every word, so a new word is seen in use. Only sentences the learner can
@@ -243,8 +280,8 @@ export function buildCourse(native, target) {
       names.set(lang, set);
     }
   }
-  const course = { key, native, target, units, lessons, dict, names };
-  cache.set(key, course);
+  const course = { key, native, target, units, lessons, dict, names, fields: target === 'en' ? pickedFields(native, fields) : null };
+  cache.set(ck, course);
   return course;
 }
 
@@ -388,7 +425,7 @@ export const partsFor = (min) => (min <= 2 ? 3 : min <= 3 ? 2 : 1);
 const splitCache = new Map();
 export function withSessions(course, min) {
   const P = partsFor(min);
-  const key = `${course.key}|${P}`;
+  const key = `${course.key}|${course.fields || ''}|${P}`;
   if (splitCache.has(key)) return splitCache.get(key);
   const cap = P === 3 ? 10 : P === 2 ? 15 : 0;
   const chunk = (arr, n, i) => {
@@ -402,7 +439,7 @@ export function withSessions(course, min) {
     if (n <= 1) return [cap ? { ...l, cap } : l];
     return Array.from({ length: n }, (_, i) => ({
       ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap: cap || 18, title: `${l.title} · ${i + 1}/${n}`,
-      words: l.kind === 'phr' ? l.words : chunk(l.words, n, i), sents: chunk(l.sents, n, i), talk: i === n - 1 ? l.talk : [], allWords: l.words,
+      words: l.kind === 'phr' ? l.words : chunk(l.words, n, i), sents: chunk(l.sents, n, i), talk: i === n - 1 ? l.talk : [], allWords: l.words, gram: chunk(l.gram || [], n, i),
     }));
   };
   const units = course.units.map((u) => ({ ...u, lessons: u.lessons.flatMap(split) }));
@@ -425,4 +462,4 @@ export const unlocked = (state, course, l, last = lastDone(state, course)) => {
   const i = course.lessons.indexOf(l);
   return i <= last + 1 || isDone(state, course, l);
 };
-export const COURSE_INFO = { kk: 'full', ru: 'full' };
+export const COURSE_INFO = { kk: 'full', ru: 'full', en: 'full' };

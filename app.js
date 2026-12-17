@@ -3,7 +3,8 @@ import FACTS from './facts.js';
 import { $, $$, esc, today, addDays, LANGS, LANG_IDS, show, main, speak, canSpeak, translit, toast } from './util.js';
 import { t, setLang, uiLang } from './i18n.js';
 import * as S from './store.js';
-import { buildCourse, nextLesson, isDone, unlocked, lessonKey, lastDone, withSessions } from './course.js';
+import { buildCourse, nextLesson, isDone, unlocked, lessonKey, lastDone, withSessions, enFieldsFor, pickedFields } from './course.js';
+import { EN_FIELD_ICONS } from './course/en-index.js';
 import { emo, icon, bubu, cat, catFor, horse, yurt, fire, lookOfDay, lookKeys } from './art.js';
 import { play, lessonItems, practiceItems, placementQuestion } from './lesson.js';
 import { libraryHTML, openBook, onBookDone } from './reader.js';
@@ -32,7 +33,7 @@ function applyTheme() {
 const prefs = () => S.getState().prefs;
 const course = () => {
   document.documentElement.dataset.target = prefs().target;
-  return withSessions(buildCourse(prefs().native, prefs().target), sessMin());
+  return withSessions(buildCourse(prefs().native, prefs().target, prefs().enFields), sessMin());
 };
 // lesson length in minutes (setting); 3 by default, like a short Duolingo lesson
 const SESS = [2, 3, 5];
@@ -173,9 +174,19 @@ function obHTML() {
   if (o.step === 'native')
     return `<div class="ob">${head(t('iSpeak'), false)}<div class="lang-grid">${LANG_IDS.map((l) => `<button class="lang ${p.native === l ? 'on' : ''}" data-act="native" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><b>${LANGS[l].self}</b></button>`).join('')}</div></div>`;
   if (o.step === 'target')
-    return `<div class="ob">${head(t('iLearn'), o.fresh)}<div class="lang-grid">${LANG_IDS.filter((l) => l !== p.native)
-      .map((l) => `<button class="lang" data-act="target" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><b>${esc(t('lang_' + l))}</b>${l === 'kk' || l === 'ru' ? `<span class="star">★ ${t('fullCourse')}</span>` : ''}</button>`)
+    return `<div class="ob">${head(t('iLearn'), o.fresh)}<div class="lang-grid">${LANG_IDS.filter((l) => l !== p.native && (l !== 'en' || enFieldsFor(p.native).length))
+      .map((l) => `<button class="lang" data-act="target" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><b>${esc(t('lang_' + l))}</b>${l === 'kk' || l === 'ru' || l === 'en' ? `<span class="star">★ ${t('fullCourse')}</span>` : ''}</button>`)
       .join('')}</div>${o.fresh ? '' : `<button class="link center-block" data-act="obcancel">${t('cancel')}</button>`}</div>`;
+  if (o.step === 'fields') {
+    const sel = o.sel || new Set(pickedFields(p.native, p.enFields));
+    o.sel = sel;
+    return `<div class="ob">${head(t('enFieldsQ'), !o.edit)}<p class="muted">${t('enFieldsSub')}</p>
+      <div class="fields">${enFieldsFor(p.native)
+        .map((f) => `<button class="choice field ${sel.has(f) ? 'on' : ''}" data-act="fieldtog" data-v="${f}"><span class="ic">${emo(EN_FIELD_ICONS[f])}</span><span><b>${t('f_' + f)}</b><small>${t('f_' + f + '_d')}</small></span><span class="tick">${sel.has(f) ? '✓' : ''}</span></button>`)
+        .join('')}</div>
+      <button class="primary wide" data-act="fieldsok" ${sel.size ? '' : 'disabled'}>${o.edit ? t('save') : t('continue')}</button>
+      ${o.fresh ? '' : `<button class="link center-block" data-act="obcancel">${t('cancel')}</button>`}</div>`;
+  }
   if (o.step === 'level') {
     const L = t('lang_' + p.target);
     return `<div class="ob">${head(t('yourLevel', { lang: L }), true)}
@@ -343,7 +354,7 @@ function learnHTML() {
   <div class="units">${c.units
     .map((u, i) => {
       const doneN = u.lessons.filter((l) => isDone(st, c, l)).length;
-      const lvl = i === 0 || c.units[i - 1].level !== u.level ? `<div class="lvl-head"><span>${esc(t('lvl' + u.level))}</span></div>` : '';
+      const lvl = c.target !== 'en' && (i === 0 || c.units[i - 1].level !== u.level) ? `<div class="lvl-head"><span>${esc(t('lvl' + u.level))}</span></div>` : '';
       // Only the unit the learner is in is open; any other opens with a tap on its title.
       const here = nu && nu.id === u.id;
       const open = here || ui.openUnits.has(u.id);
@@ -374,7 +385,7 @@ function learnHTML() {
         <div class="u-banner">
           <button class="u-main" data-act="unit" data-u="${u.id}" aria-expanded="${open}">
             <span class="u-ic">${emo(u.icon)}</span>
-            <span class="u-t"><small>${esc(u.level)} · ${esc(t('unitN', { n: u.n }))}</small><b>${esc(u.title)}</b>
+            <span class="u-t"><small>${esc(u.level)} · ${esc(u.field ? t('f_' + u.field) : t('unitN', { n: u.n }))}</small><b>${esc(u.title)}</b>
             ${open ? '' : `<span class="u-bar"><i style="width:${pct}%"></i></span>`}</span>
           </button>
           ${u.tip ? `<button class="u-tips" data-act="tips" data-u="${u.id}" aria-label="${t('tips')}">${icon('book')}</button>` : ''}
@@ -383,8 +394,8 @@ function learnHTML() {
       </section>`;
     })
     .join('')}
-    <section class="unit soon"><div class="unit-head"><span class="u-ic">${icon('lock')}</span><div class="u-t"><small>${c.units.some((u) => u.level === 'B1') ? 'B2 · C1' : 'A2 – C1'}</small><b>${t('soonTitle')}</b></div></div>
-      <p class="muted small">${t(c.units.some((u) => u.level === 'B1') ? 'soonText' : 'soonOther')}</p></section>
+    ${c.target === 'en' ? '' : `<section class="unit soon"><div class="unit-head"><span class="u-ic">${icon('lock')}</span><div class="u-t"><small>${c.units.some((u) => u.level === 'B1') ? 'B2 · C1' : 'A2 – C1'}</small><b>${t('soonTitle')}</b></div></div>
+      <p class="muted small">${t(c.units.some((u) => u.level === 'B1') ? 'soonText' : 'soonOther')}</p></section>`}
   </div>`;
 }
 
@@ -463,7 +474,7 @@ function meHTML() {
   <section class="card set">
     <div class="set-row"><span>${t('mySpeak')}</span><select class="field sm" data-act="setnative">${LANG_IDS.map((l) => `<option value="${l}" ${l === p.native ? 'selected' : ''}>${LANGS[l].self}</option>`).join('')}</select></div>
     <div class="set-row"><span>${t('learning')}</span><button class="mini" data-act="courses">${LANGS[p.target].flag} ${esc(t('lang_' + p.target))} ▾</button></div>
-    <div class="set-row"><span>${t('levelTestShort')}</span><button class="mini" data-act="retest">${icon('target')} ${t('takeAgain')}</button></div>
+    ${p.target === 'en' ? `<div class="set-row"><span>${t('enFieldsEdit')}</span><button class="mini" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join(' ')}</button></div>` : `<div class="set-row"><span>${t('levelTestShort')}</span><button class="mini" data-act="retest">${icon('target')} ${t('takeAgain')}</button></div>`}
     <div class="set-row"><span>${t('lessonLen')}</span><div class="seg sm">${SESS.map((m) => `<button class="${m === sessMin() ? 'on' : ''}" data-act="sessmin" data-v="${m}">${t('minN', { n: m })}</button>`).join('')}</div></div>
     <div class="set-row"><span>${t('dailyGoal')}</span><select class="field sm" data-act="setgoal">${GOALS.map((g, i) => `<option value="${g}" ${g === goal() ? 'selected' : ''}>${t('goal' + i)} · ${g} XP</option>`).join('')}</select></div>
     ${p.target === 'ru' && (window.SpeechRecognition || window.webkitSpeechRecognition) ? `<div class="set-row"><span>${t('speakTasks')}</span><button class="toggle ${p.speakTasks !== false ? 'on' : ''}" data-act="speaktasks" aria-label="${t('speakTasks')}"><i></i></button></div>` : ''}
@@ -665,11 +676,12 @@ function coursesSheet() {
   sheet(`<div class="sheet-head"><h2>${t('myCourses')}</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="list">${mine
       .map((l) => {
-        const c = buildCourse(p.native, l);
+        const c = buildCourse(p.native, l, p.enFields);
         const n = c.lessons.filter((x) => isDone(st, c, x)).length;
         return `<button class="row course-row ${l === p.target ? 'on' : ''}" data-act="switch" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><div class="grow"><b>${esc(t('lang_' + l))}</b><div class="muted small">${n}/${c.lessons.length} ${t('lessons')}</div></div>${l === p.target ? '✓' : ''}</button>`;
       })
       .join('')}</div>
+    ${p.target === 'en' ? `<button class="secondary" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join('')} ${t('enFieldsEdit')}</button>` : ''}
     <button class="secondary" data-act="addcourse">＋ ${t('addCourse')}</button>`);
 }
 
@@ -836,6 +848,11 @@ async function onAct(e) {
       return render();
     case 'target':
       S.setPrefs({ target: el.dataset.l });
+      if (el.dataset.l === 'en') {
+        ui.ob.step = 'fields';
+        ui.ob.sel = null;
+        return render();
+      }
       if (S.getState().courses[pairKey()]) {
         ui.ob = ui.ob.fresh ? { ...ui.ob, step: 'goal' } : null;
         return render();
@@ -882,6 +899,27 @@ async function onAct(e) {
     case 'obcancel':
       if (ui.ob.prev) S.setPrefs({ target: ui.ob.prev });
       ui.ob = null;
+      return render();
+    case 'fieldtog': {
+      const sel = ui.ob.sel;
+      if (sel.has(v)) sel.delete(v);
+      else sel.add(v);
+      return render();
+    }
+    case 'fieldsok': {
+      // the course keeps its progress (lesson ids do not change); only which fields come in turn changes
+      S.setPrefs({ enFields: enFieldsFor(prefs().native).filter((f) => ui.ob.sel.has(f)) });
+      if (ui.ob.edit || S.getState().courses[pairKey()]) {
+        ui.ob = ui.ob.fresh ? { ...ui.ob, step: 'goal' } : null;
+        ui.tab = 'learn';
+        ui.scrollTo = 'cur';
+        return render();
+      }
+      return startCourse('new');
+    }
+    case 'enfields':
+      closeSheet();
+      ui.ob = { step: 'fields', fresh: false, edit: true, prev: prefs().target };
       return render();
     case 'courses':
       return coursesSheet();

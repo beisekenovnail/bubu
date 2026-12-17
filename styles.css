@@ -1169,3 +1169,14 @@ h1, h2, b, .q { font-weight: 800; }
 @keyframes drain { to { transform: scaleX(0); } }
 .answer-line.order { background: none; border: 2px dashed var(--line); border-radius: 14px; padding: 8px; flex-wrap: nowrap; }
 .tiles.order { flex-wrap: nowrap; }
+
+/* English course: profiles, word notes, rudeness, grammar */
+.fields { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; }
+.choice.field { align-items: center; }
+.choice.field .ic .emo, .choice.field .ic .emo-txt { width: 30px; height: 30px; font-size: 26px; }
+.choice.field .tick { margin-left: auto; font-weight: 800; color: var(--accent); min-width: 18px; }
+.w-note { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.rude { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--sun-soft); color: #a15c00; }
+.rude.r3, .rude.r4, .rude.r5 { background: var(--bad-soft); color: var(--bad); }
+.gram-s { font-size: 20px; line-height: 1.5; }
+.gram-opts .opt { font-size: 17px; }

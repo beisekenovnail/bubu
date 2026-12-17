@@ -268,6 +268,18 @@ function kkExtras(course, sents, words) {
   return [e, sp, l].filter(Boolean);
 }
 
+// "I ___ here since 2019." → have lived / live / am living: the right form, then why.
+export function grammarEx(course, g, lesson) {
+  if (!g || !g.s?.includes('___') || !g.ok || !Array.isArray(g.wrong)) return null;
+  const opts = shuffle([g.ok, ...g.wrong.slice(0, 2)]);
+  const [a, b] = g.s.split('___');
+  const full = (a + g.ok + b).replace(/\s+/g, ' ').trim();
+  return {
+    type: 'blank', gram: true, uid: `gr|${g.s}`, noRec: true, item: { t: full, n: '' }, q: t('qForm'), parts: [a, b],
+    options: opts, answer: opts.indexOf(g.ok), lang: course.target, say: null, sayAfter: full, why: g.why || '', lesson: lesson?.id,
+  };
+}
+
 // ---------- more tasks without typing: dialogue order, numbers, true/false, pairs by ear, speed round ----------
 // Put 3-4 lines of a dialogue in order (tap or drag them).
 export function orderEx(course, lesson) {
@@ -416,6 +428,7 @@ function reviewItems(course, lesson) {
   pick(Sx, 6).forEach((s, i) => out.push(sentEx(course, s, ['nt', 'tn', 'blank', 'nt', 'nt', 'blank'][i], pool)));
   out.push(...kkExtras(course, Sx, W), ...kkExtras(course, Sx, W).slice(0, 1));
   out.push(orderEx(course, pick(U.filter((l) => l.talk?.length >= 3), 1)[0]), numberEx(course, lesson), numberEx(course, lesson));
+  pick(U.flatMap((l) => l.gram || []), 5).forEach((g) => out.push(grammarEx(course, g)));
   pick(W.filter((w) => w.pic), 2).forEach((w) => out.push(tfEx(course, w, pool)));
   if (voiceOn(course)) out.push(hearPairsEx(course, pick(W, 5)));
   const speed = speedEx(course, W);
@@ -428,7 +441,7 @@ function reviewItems(course, lesson) {
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 export const speakOn = (course) => {
   const p = S.getState().prefs;
-  return !!SR && course.target === 'ru' && p.speakTasks !== false && (p.speakSkipUntil || 0) < Date.now() && p.audio !== false;
+  return !!SR && (course.target === 'ru' || course.target === 'en') && p.speakTasks !== false && (p.speakSkipUntil || 0) < Date.now() && p.audio !== false;
 };
 function speakEx(course, s) {
   if (!s) return null;
@@ -543,6 +556,19 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   }
   if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w, lesson)));
   // the dialogue comes last, after the words and sentences it uses
+  for (let k = rest.length - 1; k >= 0; k--) if (rest[k]?.type === 'pairs' && rest[k].items.length < 3) rest.splice(k, 1);
+  const G = shuffle((lesson.gram || []).map((g) => grammarEx(course, g, lesson)).filter(Boolean));
+  if (G.length) {
+    // a grammar lesson: every "choose the form" task, with a few word and sentence tasks between them
+    const other = spread([...must.filter(Boolean), ...shuffle(rest.filter((x) => x && x !== talk))]).slice(0, Math.max(4, 14 - G.length));
+    const mix = [];
+    while (G.length || other.length) {
+      if (G.length) mix.push(G.shift());
+      if (G.length) mix.push(G.shift());
+      if (other.length) mix.push(other.shift());
+    }
+    return [...intro, ...mix, ...(talk ? [talk] : [])].filter(Boolean);
+  }
   const sp = speakOn(course) && speakEx(course, sayable(course, Sx));
   const room = (lesson.cap ? Math.max(3, lesson.cap - intro.length) : Math.max(8, (repeat ? 14 : 17) - intro.length / 2)) - (talk ? 1 : 0) - (sp ? 1 : 0);
   const keep = must.filter(Boolean).slice(0, Math.max(0, room - 3));
@@ -633,6 +659,8 @@ export function practiceItems(course, { hard = null } = {}) {
   const tf = shuffle(learned).slice(0, 30).map(withInfo).map((w) => tfEx(course, w, fakeLesson)).find(Boolean);
   if (tf) out.push(tf);
   if (voice && learned.length >= 5) out.push(hearPairsEx(course, pick(learned, 5)));
+  const doneGram = course.lessons.filter((l) => l.gram?.length && st.done[`${course.key}:${l.id}`]).flatMap((l) => l.gram);
+  pick(doneGram, 3).forEach((g) => out.push(grammarEx(course, g)));
   const nb = numberEx(course, null);
   if (nb) out.push(nb);
   const speed = learned.length >= 8 && speedEx(course, pick(learned, 10));
@@ -713,6 +741,9 @@ function scene(promptHTML, key) {
   return `<div class="scene"><div class="spk pop ${wide ? 'wide' : ''}" id="spk" data-who="${who}" data-look="${look}">${buddy(who, 'idle', pose, look)}</div><div class="say-box">${promptHTML}</div></div>`;
 }
 
+// how rude a word is: 1-5 chili peppers and a label
+const rudeHTML = (w) => (w.rude ? `<div class="rude r${w.rude}">${'🌶️'.repeat(Math.min(5, w.rude))} ${esc(t('rude' + Math.min(5, w.rude)))}</div>` : '');
+
 function renderEx(ex) {
   const c = run.course;
   let body = '';
@@ -728,6 +759,7 @@ function renderEx(ex) {
           <div class="teach-w"><b>${esc(show(main(w.t), c.target))}</b>${sayBtn(w.t, c.target)}${slowBtn(w.t, c.target)}</div>
           ${r ? `<i class="read">${esc(r)}</i>` : ''}
           <div class="mean">${esc(show(main(w.n), nl(c, w)))}</div>
+          ${rudeHTML(w)}${w.note ? `<div class="w-note">${esc(w.note)}</div>` : ''}
         </div>
       </div>
       ${(w.exs || []).length ? `<div class="say-bubble ${w.exs.length > 1 ? 'many' : ''}">${w.exs.map((e) => `<div class="eg-line">${sayBtn(e.t, c.target)}<div><span class="ptext">${wrapWords(main(e.t))}</span><small>${esc(show(main(e.n), nl(c, e)))}</small></div></div>`).join('')}</div>` : ''}`;
@@ -736,7 +768,7 @@ function renderEx(ex) {
       .map((w) => {
         const r = w.read || translit(main(w.t), c.target);
         const eg = !ex.alpha && w.ex ? `<div class="eg">${sayBtn(w.ex.t, c.target)}<div><span class="ptext">${wrapWords(main(w.ex.t))}</span><small>${esc(show(main(w.ex.n), nl(c, w.ex)))}</small></div></div>` : '';
-        return `<div class="teach-row">${w.pic ? `<span class="pic">${emo(w.pic)}</span>` : ex.alpha ? '' : sayBtn(w.t, c.target)}<div class="grow"><div class="teach-w"><b class="${ex.alpha ? 'big-letter' : ''}">${esc(show(main(w.t), c.target))}</b>${r && !ex.alpha ? ` <i>${esc(r)}</i>` : ''}${w.pic ? sayBtn(w.t, c.target) : ''}${ex.alpha ? '' : slowBtn(w.t, c.target)}</div><div class="muted">${esc(show(main(w.n), nl(c, w)))}</div>${eg}</div></div>`;
+        return `<div class="teach-row">${w.pic ? `<span class="pic">${emo(w.pic)}</span>` : ex.alpha ? '' : sayBtn(w.t, c.target)}<div class="grow"><div class="teach-w"><b class="${ex.alpha ? 'big-letter' : ''}">${esc(show(main(w.t), c.target))}</b>${r && !ex.alpha ? ` <i>${esc(r)}</i>` : ''}${w.pic ? sayBtn(w.t, c.target) : ''}${ex.alpha ? '' : slowBtn(w.t, c.target)}</div><div class="muted">${esc(show(main(w.n), nl(c, w)))}</div>${rudeHTML(w)}${w.note ? `<div class="w-note">${esc(w.note)}</div>` : ''}${eg}</div></div>`;
       })
       .join('')}</div>`;
   } else if (ex.type === 'story') {
@@ -781,6 +813,9 @@ function renderEx(ex) {
     body = `${head}
       <div class="answer-line ${ex.spell ? 'spell' : ''}" id="ansLine"></div>
       <div class="tiles ${ex.spell ? 'spell' : ''}" id="tiles">${ex.tiles.map((w, i) => `<button class="tile" data-tile="${i}">${esc(w)}</button>`).join('')}</div>`;
+  } else if (ex.type === 'blank' && ex.gram) {
+    body = `${scene(`<div class="prompt"><div><span class="ptext gram-s">${esc(ex.parts[0])}<span class="gap">&nbsp;</span>${esc(ex.parts[1])}</span></div></div>`, ex.uid)}
+      <div class="opts gram-opts">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}"><span class="k">${i + 1}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
   } else if (ex.type === 'blank' && ex.number) {
     body = `<div class="listen-row"><button class="say huge" data-seq="${esc(JSON.stringify(ex.seq))}">${icon('speaker')}</button><button class="say slow" data-seq="${esc(JSON.stringify(ex.seq))}" data-rate="0.6">${icon('turtle')}</button></div>
       <div class="opts row num-opts">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`;

@@ -1,8 +1,9 @@
 // Offline support: the app shell is cached; Supabase calls always go to the network.
-const VERSION = 'bubu-v17';
+const VERSION = 'bubu-v18';
 const SHELL = [
   './', './index.html', './styles.css', './config.js', './app.js', './store.js', './i18n.js', './util.js', './ai.js',
   './art.js', './art/fluent.js', './course.js', './course/b1-kk.js', './course/b1-ru.js', './course/core.js', './course/extra.js',
+  './course/en-eco-1.js', './course/en-eco-2.js', './course/en-edu-1.js', './course/en-edu-2.js', './course/en-index.js', './course/en-swear.js', './course/en-talk-1.js', './course/en-talk-2.js', './course/en-tenses.js',
   './course/more-kk.js', './course/more-ru.js', './course/pics.js', './course/ps-kk-1.js', './course/ps-kk-2.js', './course/ps-ru-1.js',
   './course/ps-ru-2.js', './course/tr-kk-a.js', './course/tr-kk-b.js', './course/tr-ru-a.js', './course/tr-ru-b.js', './course/zh-kk.js', './course/zh-ru.js',
   './course/x-kk-1.js', './course/x-kk-2.js', './course/x-kk-3.js', './course/x-kk-4.js', './course/x-ru-1.js', './course/x-ru-2.js',
