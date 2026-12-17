@@ -7,6 +7,8 @@ import * as S from './store.js';
 import { aiBox } from './ai.js';
 import { emo, icon, bubu, cat, catFor, castFor, buddy, LOOKS, lookKeys, thinkBubu } from './art.js';
 import { lookupWord, loadGloss } from './course.js';
+import { segment, wrongSfx, reason } from './kkgram.js';
+import KK_CLEAR from './kk-clear.js';
 
 // ---------- building exercises ----------
 
@@ -180,6 +182,92 @@ export function spellEx(course, w) {
   };
 }
 
+// ---------- Kazakh only: endings, mistakes, sounds ----------
+const kkWord = (course) => (course._isWord ||= (x) => !x.includes(' ') && course.dict.has(x));
+// every word form the course uses (a "wrong" form must not be one of them)
+function courseForms(course) {
+  if (!course._forms) {
+    const set = new Set(course.dict.keys());
+    for (const l of course.lessons) for (const x of [...l.sents, ...(l.story || []), ...(l.talk || [])]) for (const w of tokens(x.t, course.target)) set.add(w.toLowerCase());
+    course._forms = set;
+  }
+  return course._forms;
+}
+// words of a sentence that are a course word + a case or plural ending (and not a dictionary word themselves)
+function endings(course, s) {
+  const isW = kkWord(course);
+  return tokens(s.t, course.target)
+    .map((w, i) => {
+      const g = segment(w, isW);
+      return g && !isW(w.toLowerCase()) ? { ...g, w, i } : null;
+    })
+    .filter(Boolean);
+}
+const whyEnding = (g) => {
+  const r = reason(g);
+  return t('whyEnding', { w: g.stem + g.sfx, v: r.v, kind: t(r.back ? 'hBack' : 'hFront'), c: r.c, sfx: g.sfx });
+};
+// "кітап___ → -тар / -тер / -дар": the ending that fits the word's last vowel and last sound
+export function endingEx(course, s) {
+  if (course.target !== 'kk') return null;
+  const toks = tokens(s.t, course.target);
+  const g = toks.length >= 2 && toks.length <= 10 && pick(endings(course, s), 1)[0];
+  if (!g) return null;
+  const { harm, cons, both } = wrongSfx(g);
+  const wrong = [harm, ...shuffle(cons).slice(0, 1)];
+  if (wrong.length < 2) wrong.push(...shuffle(both).slice(0, 1));
+  const opts = shuffle([g.sfx, ...wrong]);
+  return {
+    type: 'blank', ending: true, uid: `end|${s.t}|${g.i}`, noRec: true, item: s, q: t('qEnding'), parts: toks, gapAt: g.i, stem: g.stem,
+    options: opts.map((x) => '-' + x), answer: opts.indexOf(g.sfx), hint: main(s.n), hlang: nl(course, s), lang: course.target, say: null, sayAfter: s.t, why: whyEnding(g),
+  };
+}
+// One word of a sentence has the wrong ending: tap it.
+export function spotEx(course, s) {
+  if (course.target !== 'kk') return null;
+  const toks = tokens(s.t, course.target);
+  if (toks.length < 3 || toks.length > 10) return null;
+  const forms = courseForms(course);
+  for (const g of shuffle(endings(course, s))) {
+    const { harm, cons } = wrongSfx(g);
+    const bad = [harm, ...shuffle(cons)].map((x) => g.stem + x).find((x) => !forms.has(x.toLowerCase()));
+    if (!bad) continue;
+    const opts = toks.map((w, i) => (i === g.i ? bad : w));
+    return {
+      type: 'spot', uid: `spot|${s.t}`, noRec: true, item: s, q: t('qSpot'), options: opts, answer: g.i, hint: main(s.n), hlang: nl(course, s), lang: course.target,
+      sayAfter: s.t, why: `${bad} → ${g.w}. ${whyEnding(g)}`,
+    };
+  }
+  return null;
+}
+// Hear a word and pick the letter that is missing: қ or к, ң or н, ө or о … (only words the voice says clearly)
+const LETTERS = { қ: 'қк', к: 'кқ', ғ: 'ғг', г: 'гғ', ң: 'ңн', н: 'нң', ә: 'әае', а: 'аә', е: 'еә', ө: 'өо', о: 'оө', ү: 'үұ', ұ: 'ұүу', і: 'іы', ы: 'ыі' };
+const CLEAR = new Set(KK_CLEAR);
+export function letterEx(course, w) {
+  if (course.target !== 'kk' || !voiceOn(course)) return null;
+  const word = main(w.t).toLowerCase().trim();
+  if (!CLEAR.has(word)) return null;
+  const ch = [...word];
+  const at = (re) => ch.map((x, i) => i).filter((i) => re.test(ch[i]) && !(i === 0 && 'нң'.includes(ch[i])));
+  const spots = at(/[қғңәөүұі]/u).length ? at(/[қғңәөүұі]/u) : at(/[кгнаоы]/u);
+  if (!spots.length) return null;
+  const i = pick(spots, 1)[0];
+  const opts = shuffle([...LETTERS[ch[i]]]);
+  return {
+    type: 'blank', letter: true, uid: `ltr|${word}`, item: w, q: t('qWhichLetter'), parts: [ch.slice(0, i).join(''), ch.slice(i + 1).join('')],
+    options: opts, answer: opts.indexOf(ch[i]), hint: main(w.n), hlang: nl(course, w), lang: course.target, say: w.t,
+  };
+}
+// one task of each kind for a lesson: endings and mistakes from its sentences (or the last lessons'), a sound from its words
+function kkExtras(course, sents, words) {
+  if (course.target !== 'kk') return [];
+  const ss = shuffle(sents);
+  const e = ss.map((s) => endingEx(course, s)).find(Boolean);
+  const sp = ss.filter((s) => s !== e?.item).map((s) => spotEx(course, s)).find(Boolean);
+  const l = shuffle(words).map((w) => letterEx(course, w)).find(Boolean);
+  return [e, sp, l].filter(Boolean);
+}
+
 // ---------- the four lessons at the end of a unit ----------
 const voiceOn = (course) => canSpeak(course.target) && S.getState().prefs.audio !== false;
 const nTok = (course, s) => tokens(s.t, course.target).length;
@@ -250,6 +338,7 @@ function reviewItems(course, lesson) {
   pick(W, 3).forEach((w) => out.push(picEx(course, w, pool) || mcEx(course, w, 'nt', pool)));
   if (W.length >= 5) out.push(pairsEx(course, pick(W, 5)));
   pick(Sx, 6).forEach((s, i) => out.push(sentEx(course, s, ['nt', 'tn', 'blank', 'nt', 'nt', 'blank'][i], pool)));
+  out.push(...kkExtras(course, Sx, W), ...kkExtras(course, Sx, W).slice(0, 1));
   const withTalk = U.filter((l) => l.talk?.length);
   const talk = withTalk.length && talkEx(course, pick(withTalk, 1)[0]);
   return [...shuffle(out), ...(talk ? [talk] : [])];
@@ -278,7 +367,7 @@ const sayable = (course, list) =>
 
 // Every task in a session is different: a repeated task becomes another kind of task with the same sentence
 // (built the other way, or heard instead of read), or is left out.
-const taskKey = (x) => [x.type, x.listen ? 'L' : '', x.hear ? 'H' : '', x.q, JSON.stringify(x.prompt?.text ?? x.say ?? ''), JSON.stringify(x.answer ?? (x.items || []).map((i) => i.t).join(','))].join('|');
+const taskKey = (x) => x.uid || [x.type, x.listen ? 'L' : '', x.hear ? 'H' : '', x.q, JSON.stringify(x.prompt?.text ?? x.say ?? ''), JSON.stringify(x.answer ?? (x.items || []).map((i) => i.t).join(','))].join('|');
 function unique(course, items) {
   const seen = new Set();
   const out = [];
@@ -359,6 +448,13 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
     rest.push(ex || bankEx(course, s, 'nt'));
   });
   pick(PW, 2).forEach((w) => rest.push(picEx(course, w, lesson) || mcEx(course, w, 'nt', lesson)));
+  // Kazakh: one ending, one mistake and one sound task; one of them always stays in the session
+  const kx = kkExtras(course, [...Sx, ...recentLessons(course, lesson).flatMap((l) => l?.sents || [])].filter((s) => tokens(s.t, course.target).length >= 2), [...W, ...recent]);
+  if (kx.length) {
+    const k0 = kx.splice(Math.floor(Math.random() * kx.length), 1)[0];
+    must.unshift(k0);
+    rest.push(...kx);
+  }
   if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w, lesson)));
   // the dialogue comes last, after the words and sentences it uses
   const sp = speakOn(course) && speakEx(course, sayable(course, Sx));
@@ -446,6 +542,8 @@ export function practiceItems(course, { hard = null } = {}) {
     out.push(w.s >= 3 && i % 2 ? typeEx(course, w, fakeLesson) : i % 3 === 2 && voice ? hearEx(course, w, fakeLesson) : (i % 2 && picEx(course, w, fakeLesson)) || mcEx(course, w, i % 2 ? 'nt' : 'tn', fakeLesson));
   });
   if (learned.length >= 4) out.push(pairsEx(course, pick(learned, 5)));
+  const lt = course.target === 'kk' && shuffle(learned).slice(0, 30).map((w) => letterEx(course, w)).find(Boolean);
+  if (lt) out.push(lt);
   const mist = Object.values(st.mist).filter((m) => m.pair === course.key && !m.ok).sort((a, b) => b.at - a.at).slice(0, 4);
   mist.forEach((m, i) => out.push(bankEx(course, { t: m.t, n: m.n }, i % 2 ? 'nt' : 'tn')));
   return shuffle(out).slice(0, 14);
@@ -591,6 +689,16 @@ function renderEx(ex) {
     body = `${head}
       <div class="answer-line ${ex.spell ? 'spell' : ''}" id="ansLine"></div>
       <div class="tiles ${ex.spell ? 'spell' : ''}" id="tiles">${ex.tiles.map((w, i) => `<button class="tile" data-tile="${i}">${esc(w)}</button>`).join('')}</div>`;
+  } else if (ex.type === 'blank' && ex.letter) {
+    body = `<div class="listen-row"><button class="say huge" data-say="${esc(main(ex.say))}" data-lang="${c.target}">${icon('speaker')}</button><button class="say slow" data-say="${esc(main(ex.say))}" data-lang="${c.target}" data-rate="0.6">${icon('turtle')}</button></div>
+      <div class="ltr-word">${esc(ex.parts[0])}<span class="gap ltr">&nbsp;</span>${esc(ex.parts[1])}</div><div class="read center">${esc(show(ex.hint, ex.hlang || c.native))}</div>
+      <div class="opts row ltr-opts">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`;
+  } else if (ex.type === 'blank' && ex.ending) {
+    body = `<div class="prompt"><div><span class="ptext">${ex.parts.map((w, i) => (i === ex.gapAt ? `<span class="stem">${esc(ex.stem)}</span><span class="gap sfx">&nbsp;</span>${esc(w.slice(ex.stem.length + ex.options[ex.answer].length - 1))}` : wrapWords(w))).join(' ')}</span><div class="read">${esc(show(ex.hint, ex.hlang || c.native))}</div></div></div>
+      <div class="opts row">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`;
+  } else if (ex.type === 'spot') {
+    body = `<div class="read spot-hint">${esc(show(ex.hint, ex.hlang || c.native))}</div>
+      <div class="spot">${ex.options.map((w, i) => `<button class="opt spot-w" data-opt="${i}">${esc(w)}</button>`).join('')}</div>`;
   } else if (ex.type === 'blank') {
     const sep = NOSPACE.has(ex.lang) ? '' : ' ';
     body = `<div class="prompt">${sayBtn(ex.say, ex.lang)}<div><span class="ptext">${ex.parts.map((w) => (w === '___' ? '<span class="gap">&nbsp;</span>' : ex.lang === c.target ? wrapWords(w) : esc(w))).join(sep)}</span><div class="read">${esc(show(ex.hint, ex.hlang || c.native))}</div></div></div>
@@ -658,9 +766,9 @@ function grade() {
   const ex = run.queue[run.i];
   let res;
   let shown = '';
-  if (ex.type === 'mc' || ex.type === 'blank' || ex.type === 'talk') {
-    res = { ok: run.pick === ex.answer };
-    shown = ex.type === 'blank' ? main(ex.item.t) : main(ex.options[ex.answer].text);
+  if (ex.type === 'mc' || ex.type === 'blank' || ex.type === 'talk' || ex.type === 'spot') {
+    res = { ok: run.pick === ex.answer, why: ex.why };
+    shown = ex.type === 'blank' || ex.type === 'spot' ? main(ex.item.t) : main(ex.options[ex.answer].text);
     $$('.opt').forEach((b, i) => b.classList.toggle('right', i === ex.answer));
     if (!res.ok) $(`.opt[data-opt="${run.pick}"]`)?.classList.add('wrong');
   } else if (ex.type === 'bank' || ex.type === 'type') {
@@ -790,7 +898,7 @@ function finish(ex, res, shown) {
   const typed = $('#typed');
   if (typed) typed.readOnly = true;
   run.state = 'feedback';
-  run.lastRes = { ex, ok: res.ok, given: ex.type === 'mc' || ex.type === 'talk' ? main(ex.options[run.pick]?.text || '') : ex.type === 'blank' ? ex.options[run.pick] : userAnswer(ex), shown: want };
+  run.lastRes = { ex, ok: res.ok, given: ex.type === 'mc' || ex.type === 'talk' ? main(ex.options[run.pick]?.text || '') : ex.type === 'blank' || ex.type === 'spot' ? ex.options[run.pick] : userAnswer(ex), shown: want };
   if (stop === 'stop') run.stopAfter = true;
   else if (Array.isArray(stop)) run.queue.push(...stop.filter(Boolean));
 }
@@ -1110,7 +1218,7 @@ function onClick(e) {
     if (ex.type === 'talk') $('#talkGap').textContent = show(main(ex.options[run.pick].text), ex.lang);
     if (ex.type === 'blank') {
       const gap = $('.gap');
-      if (gap) gap.textContent = ex.options[run.pick];
+      if (gap) gap.textContent = ex.ending ? ex.options[run.pick].slice(1) : ex.options[run.pick];
     }
     return setReady(true);
   }

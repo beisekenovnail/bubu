@@ -731,7 +731,7 @@ const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
 function recordWords(c, log, practice) {
   S.update((s) => {
     for (const { ex, ok } of log) {
-      if (ex.type === 'pairs' || !ex.item || ex.retry) continue;
+      if (ex.type === 'pairs' || !ex.item || ex.retry || ex.noRec) continue;
       const it = ex.item;
       const tt = main(it.t);
       const isWord = ex.type === 'mc' || ex.type === 'type' || ex.spell || practice;

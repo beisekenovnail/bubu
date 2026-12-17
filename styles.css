@@ -1140,3 +1140,14 @@ h1, h2, b, .q { font-weight: 800; }
 @keyframes ponder { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-2px); } }
 @keyframes rise { 0%, 100% { transform: translateY(0); opacity: .7; } 50% { transform: translateY(-2px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .think-bubu .bubu, .tb-gear, .tb-cloud i { animation: none; } }
+
+/* Kazakh tasks: endings, find the mistake, which letter */
+.prompt .stem { font-weight: 700; }
+.gap.sfx { min-width: 1.6em; padding: 0; margin: 0; text-align: left; }
+.ltr-word { font-size: 40px; font-weight: 700; text-align: center; letter-spacing: .02em; margin: 18px 0 6px; }
+.gap.ltr { display: inline-block; min-width: .7em; padding: 0; margin: 0; text-align: left; }
+.read.center { text-align: center; }
+.ltr-opts .opt { font-size: 28px; font-weight: 700; min-width: 72px; justify-content: center; }
+.spot-hint { margin: 4px 0 16px; font-size: 16px; }
+.spot { display: flex; flex-wrap: wrap; gap: 10px; }
+.spot .spot-w { width: auto; padding: 10px 14px; font-size: 19px; }
