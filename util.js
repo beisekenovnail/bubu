@@ -386,6 +386,11 @@ export function sayAndWait(text, lang, rate = 1) {
   });
 }
 
+// Say several clips one after another (a number: "үш жүз елу"), a little slower than recorded.
+export async function sayParts(parts, lang, rate = 1) {
+  for (const x of parts) if ((await sayAndWait(x, lang, rate < 1 ? 0.7 : 0.85)) !== 'end') return;
+}
+
 export function toast(text, ms = 2200) {
   let el = $('#toast');
   if (!el) {

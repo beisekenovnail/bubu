@@ -1151,3 +1151,21 @@ h1, h2, b, .q { font-weight: 800; }
 .spot-hint { margin: 4px 0 16px; font-size: 16px; }
 .spot { display: flex; flex-wrap: wrap; gap: 10px; }
 .spot .spot-w { width: auto; padding: 10px 14px; font-size: 19px; }
+
+/* dialogue order, numbers, true/false, pairs by ear, speed round */
+.answer-line.order, .tiles.order { flex-direction: column; align-items: stretch; }
+.answer-line.order { min-height: 150px; }
+.tiles.order .tile, .answer-line.order .tile { text-align: left; white-space: normal; }
+.num-opts .opt { font-size: 22px; font-weight: 700; }
+.tf { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 8px 0 22px; }
+.tf .pic.xl { font-size: 96px; line-height: 1; }
+.tf .pic.xl .emo { width: 120px; height: 120px; }
+.tf-w { display: flex; align-items: center; gap: 10px; font-size: 28px; }
+.tf-opts .opt { font-size: 18px; font-weight: 700; }
+.pairs.by-ear .pair[data-side=t] { display: grid; place-items: center; color: var(--accent); }
+.pairs.by-ear .pair[data-side=t] .ic { width: 26px; height: 26px; }
+.speed-bar { height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; margin: -4px 0 14px; }
+.speed-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--fire), var(--sun)); transform-origin: left; animation: drain linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+.answer-line.order { background: none; border: 2px dashed var(--line); border-radius: 14px; padding: 8px; flex-wrap: nowrap; }
+.tiles.order { flex-wrap: nowrap; }
