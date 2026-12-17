@@ -298,8 +298,11 @@ let retryStep = 0;
 const RETRY = [3, 10, 30, 60, 120];
 let syncing = false;
 
+let listening = false;
 export function startSync() {
-  if (!CLOUD) return;
+  if (!CLOUD) return Promise.resolve();
+  if (listening) return sync();
+  listening = true;
   window.addEventListener('online', () => {
     status.online = true;
     retryStep = 0;
@@ -311,11 +314,17 @@ export function startSync() {
     emit();
   });
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && (applyFreezes(), sync()));
-  sync();
+  return sync();
 }
 
 // Download the saved progress, merge it with this phone's, upload the result.
-export async function sync() {
+// Calls while a sync runs get that same sync, so the caller can wait for it.
+let inflight = null;
+export function sync() {
+  if (!inflight) inflight = syncOnce().finally(() => (inflight = null));
+  return inflight;
+}
+async function syncOnce() {
   if (!CLOUD || !user || syncing) return;
   if (!navigator.onLine) {
     status.online = false;

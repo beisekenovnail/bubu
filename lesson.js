@@ -160,10 +160,9 @@ export function blankEx(course, s) {
   return { type: 'blank', item: s, q: t('qBlank'), parts, options: opts, answer: opts.indexOf(word), hint: main(s.n), hlang: nl(course, s), lang: course.target, say: s.t };
 }
 
-export function typeEx(course, w) {
-  const word = main(w.t);
-  if (/\s/.test(word.trim()) || NOSPACE.has(course.target)) return bankEx(course, w, 'nt');
-  return spellEx(course, w);
+// No writing tasks at all (2026-12-16): recall of a word is asked by listening or by picking it.
+export function typeEx(course, w, lesson) {
+  return (voiceOn(course) && Math.random() < 0.5 && hearEx(course, w, lesson)) || mcEx(course, w, 'nt', lesson);
 }
 // Build the word from letter tiles (long words: from pieces of 2-3 letters), with 2 letters that do not belong.
 export function spellEx(course, w) {
@@ -247,7 +246,7 @@ function reviewItems(course, lesson) {
   const Sx = U.flatMap((l) => l.sents).filter((s) => nTok(course, s) >= 2);
   const pool = { words: W, sents: Sx };
   const out = [];
-  pick(W, 4).forEach((w) => out.push(typeEx(course, w)));
+  pick(W, 4).forEach((w) => out.push(typeEx(course, w, pool)));
   pick(W, 3).forEach((w) => out.push(picEx(course, w, pool) || mcEx(course, w, 'nt', pool)));
   if (W.length >= 5) out.push(pairsEx(course, pick(W, 5)));
   pick(Sx, 6).forEach((s, i) => out.push(sentEx(course, s, ['nt', 'tn', 'blank', 'nt', 'nt', 'blank'][i], pool)));
@@ -360,7 +359,7 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
     rest.push(ex || bankEx(course, s, 'nt'));
   });
   pick(PW, 2).forEach((w) => rest.push(picEx(course, w, lesson) || mcEx(course, w, 'nt', lesson)));
-  if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w)));
+  if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w, lesson)));
   // the dialogue comes last, after the words and sentences it uses
   const sp = speakOn(course) && speakEx(course, sayable(course, Sx));
   const room = (lesson.cap ? Math.max(3, lesson.cap - intro.length) : Math.max(8, (repeat ? 14 : 17) - intro.length / 2)) - (talk ? 1 : 0) - (sp ? 1 : 0);
@@ -435,7 +434,7 @@ export function practiceItems(course, { hard = null } = {}) {
     const out = [];
     words.forEach((w, i) => {
       out.push(picEx(course, w, fakeLesson) || mcEx(course, w, 'tn', fakeLesson));
-      out.push(i % 3 === 0 && voice ? hearEx(course, w, fakeLesson) : i % 3 === 1 ? typeEx(course, w) : mcEx(course, w, 'nt', fakeLesson));
+      out.push(i % 3 === 0 && voice ? hearEx(course, w, fakeLesson) : i % 3 === 1 ? typeEx(course, w, fakeLesson) : mcEx(course, w, 'nt', fakeLesson));
     });
     if (words.length >= 3) out.push(pairsEx(course, words));
     return shuffle(out).slice(0, 16);
@@ -444,7 +443,7 @@ export function practiceItems(course, { hard = null } = {}) {
   const words = (due.length >= 4 ? due : [...due, ...shuffle(learned.filter((w) => !due.includes(w)))]).slice(0, 8).map(withInfo);
   const out = [];
   words.forEach((w, i) => {
-    out.push(w.s >= 3 && i % 2 ? typeEx(course, w) : i % 3 === 2 && voice ? hearEx(course, w, fakeLesson) : (i % 2 && picEx(course, w, fakeLesson)) || mcEx(course, w, i % 2 ? 'nt' : 'tn', fakeLesson));
+    out.push(w.s >= 3 && i % 2 ? typeEx(course, w, fakeLesson) : i % 3 === 2 && voice ? hearEx(course, w, fakeLesson) : (i % 2 && picEx(course, w, fakeLesson)) || mcEx(course, w, i % 2 ? 'nt' : 'tn', fakeLesson));
   });
   if (learned.length >= 4) out.push(pairsEx(course, pick(learned, 5)));
   const mist = Object.values(st.mist).filter((m) => m.pair === course.key && !m.ok).sort((a, b) => b.at - a.at).slice(0, 4);

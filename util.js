@@ -243,7 +243,7 @@ export function clipName(text, lang) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 const missing = new Set();
-const AUDIO_CACHE = 'bubu-audio-2'; // -2: Kazakh clips remade without the breath (2026-12-16)
+const AUDIO_CACHE = 'bubu-audio-3'; // -3: single Kazakh words remade whole and checked by speech recognition (2026-12-17)
 const clipUrl = (text, lang) => {
   const name = clipName(text, lang);
   return `audio/${lang}/${name.slice(0, 2)}/${name}.m4a`;

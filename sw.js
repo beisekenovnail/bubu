@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; Supabase calls always go to the network.
-const VERSION = 'bubu-v11';
+const VERSION = 'bubu-v12';
 const SHELL = [
   './', './index.html', './styles.css', './config.js', './app.js', './store.js', './i18n.js', './util.js', './ai.js',
   './art.js', './art/fluent.js', './course.js', './course/b1-kk.js', './course/b1-ru.js', './course/core.js', './course/extra.js',
@@ -7,7 +7,7 @@ const SHELL = [
   './course/ps-ru-2.js', './course/tr-kk-a.js', './course/tr-kk-b.js', './course/tr-ru-a.js', './course/tr-ru-b.js', './course/zh-kk.js', './course/zh-ru.js',
   './course/x-kk-1.js', './course/x-kk-2.js', './course/x-kk-3.js', './course/x-kk-4.js', './course/x-ru-1.js', './course/x-ru-2.js',
   './course/x-ru-3.js', './course/x-ru-4.js', './course/x-kk-5.js', './course/x-kk-6.js', './course/x-kk-7.js', './course/x-kk-8.js', './course/x-ru-5.js', './course/x-ru-6.js', './course/x-ru-7.js', './course/x-ru-8.js', './gloss-kk.js', './gloss-ru.js', './lesson.js', './reader.js', './books.js', './books-kk.js', './books-ru.js', './facts.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './art/logo.webp', './art/wordmark.webp',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './art/logo.webp', './art/wordmark.webp', './art/bubu-angry.webp',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
 ];
 
@@ -17,7 +17,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'bubu-audio-2').map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'bubu-audio-3').map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -51,9 +51,9 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     self.registration.showNotification(d.title || 'Bubu', {
       body: d.body || '',
-      icon: './icons/icon-192.png',
+      icon: d.icon || './icons/icon-192.png',
       badge: './icons/icon-192.png',
-      tag: 'bubu-daily',
+      tag: d.tag || 'bubu-daily',
       data: { url: d.url || './' },
     }),
   );

@@ -144,15 +144,25 @@ async function submitAuth(form) {
   }
 }
 
-function afterLogin() {
+// After signing in again (or on a new phone) this phone has no progress yet: first the saved progress is
+// downloaded (at most 10 s), and only someone with nothing saved gets the start questions.
+async function afterLogin() {
+  const first = S.startSync();
+  if (S.CLOUD && !prefs().target) {
+    ui.loadingProgress = true;
+    render();
+    await Promise.race([first, new Promise((r) => setTimeout(r, 10000))]);
+    ui.loadingProgress = false;
+  }
   const p = prefs();
   if (p.native) setLang(p.native);
   else S.setPrefs({ native: uiLang(), goal: 20, audio: true });
   applyTheme();
-  S.startSync();
   S.refreshReminders(prefs().native || uiLang());
   ui.tab = 'learn';
+  ui.scrollTo = 'cur';
   if (!prefs().target || !S.getState().courses[pairKey()]) ui.ob = { step: prefs().target ? 'level' : 'native', fresh: !prefs().target };
+  render();
 }
 
 // ---------- onboarding ----------
@@ -294,6 +304,14 @@ function headerHTML() {
 const factLang = () => (['kk', 'ru', 'en', 'zh'].includes(prefs().native) ? prefs().native : 'en');
 const factNo = () => Number(localStorage.getItem('la_fact') || 0) % (FACTS.length || 1);
 const nextFact = () => localStorage.setItem('la_fact', String(factNo() + 1));
+// Evening, a streak, and nothing done today: an angry (but cute) Bubu says the streak burns out at midnight.
+function streakWarnHTML() {
+  const n = S.streak();
+  if (!n || S.xpOn(today()) > 0 || new Date().getHours() < 18) return '';
+  const L = t('angryMsgs').split('|');
+  const msg = L[(Number(today().replace(/-/g, '')) + new Date().getHours()) % L.length].replaceAll('{n}', n);
+  return `<div class="card angry-bubu"><img src="art/bubu-angry.webp" alt=""><span>${esc(msg)}</span></div>`;
+}
 function factHTML(cls = '') {
   const f = FACTS[factNo()];
   if (!f) return '';
@@ -320,6 +338,7 @@ function learnHTML() {
     ${nx ? `<button class="primary wide go" data-act="lesson" data-id="${nx.id}"><span>${t('continue')}</span><small>${esc(t('unitN', { n: nu.n }))} · ${esc(nx.title)}</small></button>` : `<div class="center muted">${icon('trophy')} ${t('courseDone')}</div>`}
     <button class="secondary" data-act="practice" ${learnedN ? '' : 'disabled'}>${icon('repeat')} ${t('practice')}${dueN ? ` · ${t('dueN', { n: dueN })}` : ''}</button>
   </section>
+  ${streakWarnHTML()}
   ${factHTML()}
   <div class="units">${c.units
     .map((u, i) => {
@@ -472,7 +491,11 @@ function tabsHTML() {
 
 // ---------- render ----------
 function render() {
-  document.body.classList.toggle('authbg', !S.me() || !!ui.ob);
+  document.body.classList.toggle('authbg', !S.me() || !!ui.ob || !!ui.loadingProgress);
+  if (S.me() && ui.loadingProgress) {
+    app.innerHTML = `<div class="auth loading-progress"><img class="wordmark" src="art/wordmark.webp" alt="Bubu"><div class="spin"></div><p class="muted center">${t('loadingProgress')}</p></div>`;
+    return;
+  }
   if (!S.me() || ui.recovery) {
     app.innerHTML = authHTML();
     return;
@@ -1030,7 +1053,7 @@ async function boot() {
     }, 60);
   });
   if (await S.restoreUser()) afterLogin();
-  render();
+  else render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 boot();
