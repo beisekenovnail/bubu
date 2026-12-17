@@ -307,8 +307,10 @@ function phoneVoice(text, lang, rate) {
 export const canSpeak = (lang) =>
   typeof window !== 'undefined' && (RECORDED.has(lang) || ('speechSynthesis' in window && Boolean(voicePlan(lang))));
 let sayId = 0;
-// Single words are played a little slower than they were recorded (pitch kept), so a learner hears every sound.
+// Lesson clips are played a little slower than they were recorded (pitch kept), so a learner hears every sound.
+// Books keep their own speed button.
 const WORD_RATE = 0.8;
+const SENT_RATE = 0.85;
 export function speak(text, lang, rate = 1) {
   if (typeof window === 'undefined') return false;
   const id = ++sayId;
@@ -321,7 +323,7 @@ export function speak(text, lang, rate = 1) {
     .then((u) => {
       if (id !== sayId) return;
       p.src = u;
-      p.playbackRate = rate < 1 ? 0.7 : /\s/.test(sayNorm(text)) ? 1 : WORD_RATE;
+      p.playbackRate = rate < 1 ? 0.7 : /\s/.test(sayNorm(text)) ? SENT_RATE : WORD_RATE;
       return p.play();
     })
     .catch((e) => {
