@@ -122,6 +122,11 @@ export function bubu(pose = 'rest', cls = '', look = '') {
   </svg>`;
 }
 
+// Bubu thinking (while the AI checks an answer): chin on wing, a thought cloud with a turning gear.
+export function thinkBubu(cls = '') {
+  return `<span class="think-bubu ${cls}" aria-hidden="true">${bubu('think')}<span class="tb-cloud"><i></i><i></i><span class="tb-puff"><svg class="tb-gear" viewBox="0 0 24 24" fill="currentColor"><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(0 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(45 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(90 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(135 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(180 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(225 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(270 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="5" rx="1.2" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.8" fill="var(--card)"/></svg></span></span></span>`;
+}
+
 // ---------- the round cats (on four paws, never human) ----------
 const COATS = {
   ginger: { main: '#F2A54E', shade: '#E38A35', belly: '#FFFDF9', line: '#D7843A', socks: true },

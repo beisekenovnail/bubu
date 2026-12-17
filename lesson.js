@@ -5,7 +5,7 @@ const fx = (kind) => S.getState().prefs.audio !== false && sfx(kind);
 import { t } from './i18n.js';
 import * as S from './store.js';
 import { aiBox } from './ai.js';
-import { emo, icon, bubu, cat, catFor, castFor, buddy, LOOKS, lookKeys } from './art.js';
+import { emo, icon, bubu, cat, catFor, castFor, buddy, LOOKS, lookKeys, thinkBubu } from './art.js';
 import { lookupWord, loadGloss } from './course.js';
 
 // ---------- building exercises ----------
@@ -746,10 +746,10 @@ function listen(ex) {
 
 function judge(ex, given, shown) {
   run.state = 'judging';
-  const btn = $('#lsnFoot [data-l="check"]');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = `<span class="dots"><i></i><i></i><i></i></span> ${t('checking')}`;
+  const foot = $('#lsnFoot');
+  if (foot) {
+    foot.className = 'lsn-foot judging';
+    foot.innerHTML = `<div class="judge-wait" role="status">${thinkBubu()}<div class="jw-text"><b>${t('bubuJudging')}</b><span class="muted small">${t('bubuJudging2')} <span class="dots"><i></i><i></i><i></i></span></span></div></div>`;
   }
   const src = ex.prompt?.text || ex.say || '';
   const ask = S.askAI({ action: 'judge', from: ex.prompt?.lang || run.course.target, to: ex.alang, source: main(src), expected: alts(ex.answer), given, native: run.course.native });

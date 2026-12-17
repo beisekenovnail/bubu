@@ -2,7 +2,7 @@
 // word meanings, sentence translations, explanations of mistakes, and a chat about grammar.
 // Every request: loading state, time limit (in store.js), a clear error and a Retry button.
 import { $, esc, show, LANGS, speak, canSpeak } from './util.js';
-import { icon } from './art.js';
+import { icon, thinkBubu } from './art.js';
 import { t } from './i18n.js';
 import * as S from './store.js';
 
@@ -67,7 +67,7 @@ function hearTaps(el) {
 
 // Fill `el` with the AI's answer to `payload`. Returns the data (or null on failure).
 export async function aiBox(el, payload, { onData } = {}) {
-  el.innerHTML = `<div class="ai-wait"><span class="dots"><i></i><i></i><i></i></span> ${t('thinking')}</div>`;
+  el.innerHTML = `<div class="ai-wait">${thinkBubu('sm')} ${t('thinking')} <span class="dots"><i></i><i></i><i></i></span></div>`;
   try {
     const data = await S.askAI(payload);
     if (!el.isConnected) return null;

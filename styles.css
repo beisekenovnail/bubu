@@ -1120,3 +1120,23 @@ h1, h2, b, .q { font-weight: 800; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .angry-bubu { background: #3a1d24; border-color: #7a3442; } :root:not([data-theme=light]) .angry-bubu span { color: #ffb3c0; } }
 :root[data-theme=dark] .angry-bubu { background: #3a1d24; border-color: #7a3442; }
 :root[data-theme=dark] .angry-bubu span { color: #ffb3c0; }
+
+/* Bubu thinking while the AI checks an answer */
+.lsn-foot.judging { background: var(--accent-soft); border-color: transparent; animation: up .2s ease-out; }
+.judge-wait { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+.jw-text { display: flex; flex-direction: column; gap: 3px; }
+.jw-text b { color: var(--accent-text); }
+.think-bubu { position: relative; display: inline-block; width: 58px; flex: none; margin-right: 8px; }
+.think-bubu .bubu { display: block; width: 100%; height: auto; transform-origin: 50% 95%; animation: ponder 2.4s ease-in-out infinite; }
+.tb-cloud { position: absolute; right: -16px; top: -14px; width: 30px; height: 30px; }
+.tb-cloud i, .tb-puff { position: absolute; border-radius: 50%; background: var(--card); box-shadow: 0 1px 4px rgba(20, 20, 40, .18); }
+.tb-cloud i:nth-child(1) { width: 5px; height: 5px; left: -2px; bottom: -4px; animation: rise 2.4s ease-in-out infinite; }
+.tb-cloud i:nth-child(2) { width: 8px; height: 8px; left: 3px; bottom: 2px; animation: rise 2.4s .3s ease-in-out infinite; }
+.tb-puff { right: 0; top: 0; width: 24px; height: 24px; display: grid; place-items: center; color: var(--accent); }
+.tb-gear { width: 17px; height: 17px; animation: spin 2s linear infinite; }
+.think-bubu.sm { width: 30px; vertical-align: middle; margin-right: 12px; }
+.think-bubu.sm .tb-cloud { transform: scale(.6); transform-origin: 0 100%; right: -14px; top: -10px; }
+.ai-wait { display: flex; align-items: center; gap: 4px; }
+@keyframes ponder { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-2px); } }
+@keyframes rise { 0%, 100% { transform: translateY(0); opacity: .7; } 50% { transform: translateY(-2px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .think-bubu .bubu, .tb-gear, .tb-cloud i { animation: none; } }
