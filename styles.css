@@ -1180,3 +1180,9 @@ h1, h2, b, .q { font-weight: 800; }
 .rude.r3, .rude.r4, .rude.r5 { background: var(--bad-soft); color: var(--bad); }
 .gram-s { font-size: 20px; line-height: 1.5; }
 .gram-opts .opt { font-size: 17px; }
+
+/* start again from a unit */
+.restart-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.restart-list .choice { align-items: center; }
+.restart-list .choice small { display: block; }
+.sheet-bubu > * { width: 110px !important; height: auto !important; margin: 0 auto; display: block; }

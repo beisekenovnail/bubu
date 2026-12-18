@@ -204,8 +204,11 @@ export async function signOut() {
 //   mist:    { id: { q, a, lang, at, ok } }                     newest wins (sentences to practise again)
 //   saved:   { id: { text, tr, lang, to, at, del } }            newest wins (words saved while reading)
 //   read:    { bookId: at }                                     max
+//   resets:  { 'en>kk': { at, unit, until, undone, undo: { done, words } } }   newest wins
+//            "start again from this unit": the lessons and words it took away stay away on every
+//            phone (entries not newer than the reset are dropped when merging); undo puts them back
 // }
-const blank = () => ({ prefs: {}, courses: {}, days: {}, frozen: {}, earned: 0, done: {}, words: {}, mist: {}, saved: {}, read: {} });
+const blank = () => ({ prefs: {}, courses: {}, days: {}, frozen: {}, earned: 0, done: {}, words: {}, mist: {}, saved: {}, read: {}, resets: {} });
 let state = blank();
 let rev = 0; // bumps on every local change
 const stateKey = () => `${P}state_${user?.id}`;
@@ -230,7 +233,7 @@ function mergeMap(a = {}, b = {}, fn) {
 export function merge(a, b) {
   a = { ...blank(), ...a };
   b = { ...blank(), ...b };
-  return {
+  return applyResets({
     prefs: newer(a.prefs, b.prefs) || {},
     courses: mergeMap(a.courses, b.courses, newer),
     days: mergeMap(a.days, b.days, (x, y) => ({ xp: Math.max(x.xp || 0, y.xp || 0), n: Math.max(x.n || 0, y.n || 0) })),
@@ -243,7 +246,47 @@ export function merge(a, b) {
     mist: mergeMap(a.mist, b.mist, newer),
     saved: mergeMap(a.saved, b.saved, newer),
     read: mergeMap(a.read, b.read, Math.max),
-  };
+    resets: mergeMap(a.resets, b.resets, newer),
+  });
+}
+// Drop what a rollback took away, so a phone that still had it does not bring it back.
+function applyResets(st) {
+  for (const r of Object.values(st.resets || {})) {
+    if (!r || r.undone || !r.undo) continue;
+    for (const k of Object.keys(r.undo.done || {})) if (st.done[k] && (st.done[k].at || 0) <= r.at) delete st.done[k];
+    for (const k of Object.keys(r.undo.words || {})) if (st.words[k] && (st.words[k].at || 0) <= r.at) delete st.words[k];
+  }
+  return st;
+}
+export const UNDO_DAYS = 7;
+// Start a course again from a unit: the lessons (done-keys) and words given are removed; a copy is kept for UNDO_DAYS.
+export function rollback(courseKey, unit, doneKeys, wordKeys) {
+  const at = Date.now();
+  update((s) => {
+    const undo = { done: {}, words: {} };
+    for (const k of doneKeys) if (s.done[k]) (undo.done[k] = s.done[k]), delete s.done[k];
+    for (const k of wordKeys) if (s.words[k]) (undo.words[k] = s.words[k]), delete s.words[k];
+    s.resets = { ...(s.resets || {}), [courseKey]: { at, unit, until: at + UNDO_DAYS * 864e5, undo } };
+  });
+}
+export const lastReset = (courseKey) => {
+  const r = state.resets?.[courseKey];
+  return r && !r.undone && r.undo && Date.now() < r.until ? r : null;
+};
+export function undoRollback(courseKey) {
+  const r = lastReset(courseKey);
+  if (!r) return false;
+  const at = Date.now();
+  update((s) => {
+    // put them back as newer than the reset; what was done after the rollback stays (the better of the two)
+    for (const [k, v] of Object.entries(r.undo.done)) {
+      const d = s.done[k];
+      s.done[k] = d ? { n: Math.max(d.n || 0, v.n || 0), best: Math.max(d.best || 0, v.best || 0), at, t: d.t && v.t ? 1 : 0 } : { ...v, at };
+    }
+    for (const [k, v] of Object.entries(r.undo.words)) if (!s.words[k]) s.words[k] = { ...v, at };
+    s.resets[courseKey] = { at, unit: r.unit, undone: 1 };
+  });
+  return true;
 }
 
 // Change the progress: fn gets a copy to edit. Saved on the phone at once, uploaded after.

@@ -475,6 +475,8 @@ function meHTML() {
     <div class="set-row"><span>${t('mySpeak')}</span><select class="field sm" data-act="setnative">${LANG_IDS.map((l) => `<option value="${l}" ${l === p.native ? 'selected' : ''}>${LANGS[l].self}</option>`).join('')}</select></div>
     <div class="set-row"><span>${t('learning')}</span><button class="mini" data-act="courses">${LANGS[p.target].flag} ${esc(t('lang_' + p.target))} ▾</button></div>
     ${p.target === 'en' ? `<div class="set-row"><span>${t('enFieldsEdit')}</span><button class="mini" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join(' ')}</button></div>` : `<div class="set-row"><span>${t('levelTestShort')}</span><button class="mini" data-act="retest">${icon('target')} ${t('takeAgain')}</button></div>`}
+    <div class="set-row"><span>${t('restartFrom')}</span><button class="mini" data-act="restart">${icon('repeat')} ${t('choose')}</button></div>
+    ${S.lastReset(course().key) ? `<div class="set-row"><span class="muted small">${esc(t('undoRestartSub', { d: dayName(S.lastReset(course().key).until) }))}</span><button class="mini" data-act="undorestart">${t('undoRestart')}</button></div>` : ''}
     <div class="set-row"><span>${t('lessonLen')}</span><div class="seg sm">${SESS.map((m) => `<button class="${m === sessMin() ? 'on' : ''}" data-act="sessmin" data-v="${m}">${t('minN', { n: m })}</button>`).join('')}</div></div>
     <div class="set-row"><span>${t('dailyGoal')}</span><select class="field sm" data-act="setgoal">${GOALS.map((g, i) => `<option value="${g}" ${g === goal() ? 'selected' : ''}>${t('goal' + i)} · ${g} XP</option>`).join('')}</select></div>
     ${p.target === 'ru' && (window.SpeechRecognition || window.webkitSpeechRecognition) ? `<div class="set-row"><span>${t('speakTasks')}</span><button class="toggle ${p.speakTasks !== false ? 'on' : ''}" data-act="speaktasks" aria-label="${t('speakTasks')}"><i></i></button></div>` : ''}
@@ -667,6 +669,43 @@ function tipsSheet(uid) {
   sheet(`<div class="sheet-head"><div><small class="muted">${esc(t('unitN', { n: u.n }))}</small><h2 class="h-ic">${icon('book')} ${esc(u.title)}</h2></div><button class="icon-btn" data-close>✕</button></div>
     <div class="tips">${fmt(u.tip)}</div>
     <button class="secondary" data-act="tipai" data-u="${u.id}">${icon('spark')} ${t('explainMore')}</button>`, 'tall');
+}
+
+// ---------- start again from an earlier unit (with a week to change your mind) ----------
+const dayName = (ms) => new Date(ms).toLocaleDateString(uiLang(), { day: 'numeric', month: 'long' });
+// what going back to unit i takes away: the lessons done from that unit on and the words only those units teach
+function restartPlan(c, i) {
+  const st = S.getState();
+  const unitOf = new Map();
+  c.units.forEach((u, j) => u.lessons.forEach((l) => (unitOf.set(l.id, j), l.parent && unitOf.set(l.parent, j))));
+  const doneKeys = Object.keys(st.done).filter((k) => {
+    if (!k.startsWith(c.key + ':')) return false;
+    const id = k.slice(c.key.length + 1);
+    const j = unitOf.get(id) ?? unitOf.get(id.replace(/-\d+$/, ''));
+    return j !== undefined && j >= i;
+  });
+  const wk = (w) => `${c.target}:${main(w.t)}`;
+  const before = new Set(c.units.slice(0, i).flatMap((u) => u.lessons.flatMap((l) => (l.allWords || l.words).map(wk))));
+  const wordKeys = [...new Set(c.units.slice(i).flatMap((u) => u.lessons.flatMap((l) => (l.allWords || l.words).map(wk))))].filter((k) => !before.has(k) && st.words[k]);
+  const lessons = new Set(doneKeys.map((k) => k.replace(/-\d+$/, ''))).size;
+  return { doneKeys, wordKeys, lessons };
+}
+function restartSheet() {
+  const c = course();
+  const st = S.getState();
+  const nu = nextLesson(st, c);
+  const cur = nu ? c.units.findIndex((u) => u.lessons.some((l) => l.id === nu.id)) : c.units.length - 1;
+  const r = S.lastReset(c.key);
+  sheet(`<div class="sheet-head"><h2>${t('restartFrom')}</h2><button class="icon-btn" data-close>✕</button></div>
+    <p class="muted">${t('restartSub', { n: S.UNDO_DAYS })}</p>
+    ${r ? `<button class="secondary" data-act="undorestart">${icon('repeat')} ${t('undoRestart')} · ${esc(t('undoRestartSub', { d: dayName(r.until) }))}</button>` : ''}
+    <div class="restart-list">${c.units
+      .slice(0, cur + 1)
+      .map((u, i) => {
+        const n = u.lessons.filter((l) => isDone(st, c, l)).length;
+        return `<button class="choice" data-act="restartpick" data-v="${i}"><span class="ic">${emo(u.icon)}</span><span><b>${esc(u.title)}</b><small>${esc(t('unitN', { n: i + 1 }))} · ${n}/${u.lessons.length}</small></span></button>`;
+      })
+      .join('')}</div>`, 'tall');
 }
 
 function coursesSheet() {
@@ -920,6 +959,34 @@ async function onAct(e) {
     case 'enfields':
       closeSheet();
       ui.ob = { step: 'fields', fresh: false, edit: true, prev: prefs().target };
+      return render();
+    case 'restart':
+      return restartSheet();
+    case 'restartpick': {
+      const c = course();
+      const i = +v;
+      const u = c.units[i];
+      const pl = restartPlan(c, i);
+      if (!pl.doneKeys.length && !pl.wordKeys.length) return toast(t('restartNothing'));
+      return sheet(`<div class="center sheet-bubu">${bubu('think')}</div><h2>${t('restartQ', { u: u.title })}</h2>
+        <p>${t('restartWarn', { n: pl.lessons, w: pl.wordKeys.length })}</p>
+        <p class="muted small">${t('restartUndo', { d: dayName(Date.now() + S.UNDO_DAYS * 864e5) })}</p>
+        <button class="primary wide danger" data-act="restartok" data-v="${i}">${t('restartOk')}</button><button class="secondary" data-close>${t('cancel')}</button>`);
+    }
+    case 'restartok': {
+      const c = course();
+      const i = +v;
+      const pl = restartPlan(c, i);
+      S.rollback(c.key, c.units[i].id, pl.doneKeys, pl.wordKeys);
+      closeSheet();
+      ui.tab = 'learn';
+      ui.scrollTo = 'cur';
+      render();
+      return toast(t('restartDone', { d: dayName(Date.now() + S.UNDO_DAYS * 864e5) }));
+    }
+    case 'undorestart':
+      closeSheet();
+      if (S.undoRollback(course().key)) toast(t('undoDone'));
       return render();
     case 'courses':
       return coursesSheet();
