@@ -1186,3 +1186,39 @@ h1, h2, b, .q { font-weight: 800; }
 .restart-list .choice { align-items: center; }
 .restart-list .choice small { display: block; }
 .sheet-bubu > * { width: 110px !important; height: auto !important; margin: 0 auto; display: block; }
+
+/* English course: marks, particle cards, situations, writing */
+.mark { display: inline-block; margin-bottom: 8px; padding: 3px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.mark.set { background: #e3f5ec; color: #1d7a52; }
+.mark.pv { background: #e6f1fb; color: #2767a3; }
+:root[data-theme=dark] .mark.set { background: #17392b; color: #8fe0bb; }
+:root[data-theme=dark] .mark.pv { background: #1a3247; color: #9cccf5; }
+.w-mark { margin-left: 6px; font-size: 14px; }
+.w.lit { color: var(--accent-text); font-weight: 800; background: var(--accent-soft); border-radius: 6px; padding: 0 4px; }
+.core { display: flex; flex-direction: column; gap: 10px; }
+.core-p { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 40px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-text); }
+.core-row { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 16px; background: var(--card); padding: 12px 14px; }
+.core-ic { font-size: 30px; line-height: 1.1; flex: none; }
+.core-row b { font-size: 16px; line-height: 1.35; }
+.core-eg { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.core-eg small { display: block; color: var(--muted); margin-top: 2px; }
+.situ { font-size: 18px; line-height: 1.45; font-weight: 600; }
+.wr-task { font-size: 17px; line-height: 1.45; margin-bottom: 12px; }
+.wr-src { display: flex; gap: 10px; align-items: flex-start; border-left: 4px solid var(--accent-l); background: var(--accent-soft); border-radius: 0 14px 14px 0; padding: 11px 13px; margin-bottom: 12px; font-size: 17px; line-height: 1.45; }
+.typed.wr { min-height: 110px; line-height: 1.45; resize: vertical; }
+.wr-bar { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 10px; }
+.wr-tip { background: var(--sun-soft); color: #7a4c00; border-radius: 12px; padding: 9px 12px; font-size: 15px; margin-bottom: 10px; }
+.wr-card { border: 2px solid var(--line); border-radius: 14px; background: var(--card); padding: 11px 13px; margin-top: 10px; line-height: 1.5; font-size: 16px; }
+.wr-card > small { display: block; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.wr-model { display: flex; gap: 10px; align-items: flex-start; }
+.wr-model .ptext, .wr-diff { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+.wr-diff mark { background: var(--ok-soft); color: var(--ok-t); border-radius: 5px; padding: 0 3px; font-weight: 700; }
+.wr-diff s { color: var(--bad); opacity: .75; }
+.wr-stars { font-size: 26px; letter-spacing: 3px; color: var(--line); scroll-margin-top: 12px; }
+.wr-stars .on { color: var(--sun); }
+.wr-err { color: var(--bad-t); font-size: 15px; margin-bottom: 10px; }
+.tiles.order .tile, .answer-line.order .tile { line-height: 1.4; }
+.tiles.order .tile, .answer-line.order .tile { height: auto; min-height: 44px; max-height: none; flex: none; padding-top: 9px; padding-bottom: 9px; }
+.fb-ai.small { font-size: 15px; line-height: 1.4; margin: 3px 0 5px; }
+.wr-src .ptext, .wr-task { white-space: pre-line; }
+.situ, .opt span, .core-row b { overflow-wrap: anywhere; }

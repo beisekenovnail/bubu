@@ -31,9 +31,14 @@ function applyTheme() {
 
 // ---------- helpers ----------
 const prefs = () => S.getState().prefs;
+// the picked English profiles; a choice saved before the Writing profile existed (version 2) gets it added once
+const enF = () => {
+  const p = prefs();
+  return p.enFields?.length && (p.enFieldsV || 1) < 2 ? [...p.enFields, 'writing'] : p.enFields;
+};
 const course = () => {
   document.documentElement.dataset.target = prefs().target;
-  return withSessions(buildCourse(prefs().native, prefs().target, prefs().enFields), sessMin());
+  return withSessions(buildCourse(prefs().native, prefs().target, enF()), sessMin());
 };
 // lesson length in minutes (setting); 3 by default, like a short Duolingo lesson
 const SESS = [2, 3, 5];
@@ -178,7 +183,7 @@ function obHTML() {
       .map((l) => `<button class="lang" data-act="target" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><b>${esc(t('lang_' + l))}</b>${l === 'kk' || l === 'ru' || l === 'en' ? `<span class="star">★ ${t('fullCourse')}</span>` : ''}</button>`)
       .join('')}</div>${enOffers() ? `<div class="list">${enOffers()}</div>` : ''}${o.fresh ? '' : `<button class="link center-block" data-act="obcancel">${t('cancel')}</button>`}</div>`;
   if (o.step === 'fields') {
-    const sel = o.sel || new Set(pickedFields(p.native, p.enFields));
+    const sel = o.sel || new Set(pickedFields(p.native, enF()));
     o.sel = sel;
     return `<div class="ob">${head(t('enFieldsQ'), !o.edit)}<p class="muted">${t('enFieldsSub')}</p>
       <div class="fields">${enFieldsFor(p.native)
@@ -424,7 +429,7 @@ function wordsHTML() {
         const w = k.slice(pre.length);
         const d = c.dict.get(w.toLowerCase());
         const read = d?.read || translit(w, c.target);
-        return `<div class="row wrow">${canSpeak(c.target) ? `<button class="say" data-say="${esc(w)}" data-lang="${c.target}">${icon('speaker')}</button>` : ''}<div class="grow"><b class="w-t">${esc(show(w, c.target))}</b>${read ? `<span class="rd">${esc(read)}</span>` : ''}<span class="tr">${esc(d ? show(main(d.n), d.nl || c.native) : main(v.tr))}</span></div>${v.miss ? `<span class="miss" title="${t('hardWords')}">✕${v.miss}</span>` : ''}<span class="str" title="${t('strength')}">${[1, 2, 3, 4].map((i) => `<i class="${(v.s || 0) >= i + (i > 2 ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</span></div>`;
+        return `<div class="row wrow">${canSpeak(c.target) ? `<button class="say" data-say="${esc(w)}" data-lang="${c.target}">${icon('speaker')}</button>` : ''}<div class="grow"><b class="w-t">${esc(show(w, c.target))}</b>${d?.mark && main(d.t).toLowerCase() === w.toLowerCase() ? `<span class="w-mark" title="${esc(t('mark_' + d.mark))}">${d.mark === 'pv' ? '🧩' : '📌'}</span>` : ''}${read ? `<span class="rd">${esc(read)}</span>` : ''}<span class="tr">${esc(d ? show(main(d.n), d.nl || c.native) : main(v.tr))}</span></div>${v.miss ? `<span class="miss" title="${t('hardWords')}">✕${v.miss}</span>` : ''}<span class="str" title="${t('strength')}">${[1, 2, 3, 4].map((i) => `<i class="${(v.s || 0) >= i + (i > 2 ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</span></div>`;
       })
       .join('')}</div>` : `<div class="empty">${showHard ? cat('tabby', 'loaf') : cat('grey', 'sleep')}<p>${showHard ? t('noHard') : t('noWords')}</p></div>`}`;
 }
@@ -474,7 +479,7 @@ function meHTML() {
   <section class="card set">
     <div class="set-row"><span>${t('mySpeak')}</span><select class="field sm" data-act="setnative">${LANG_IDS.map((l) => `<option value="${l}" ${l === p.native ? 'selected' : ''}>${LANGS[l].self}</option>`).join('')}</select></div>
     <div class="set-row"><span>${t('learning')}</span><button class="mini" data-act="courses">${LANGS[p.target].flag} ${esc(t('lang_' + p.target))} ▾</button></div>
-    ${p.target === 'en' ? `<div class="set-row"><span>${t('enFieldsEdit')}</span><button class="mini" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join(' ')}</button></div>` : `<div class="set-row"><span>${t('levelTestShort')}</span><button class="mini" data-act="retest">${icon('target')} ${t('takeAgain')}</button></div>`}
+    ${p.target === 'en' ? `<div class="set-row"><span>${t('enFieldsEdit')}</span><button class="mini" data-act="enfields">${pickedFields(p.native, enF()).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join(' ')}</button></div>` : `<div class="set-row"><span>${t('levelTestShort')}</span><button class="mini" data-act="retest">${icon('target')} ${t('takeAgain')}</button></div>`}
     <div class="set-row"><span>${t('restartFrom')}</span><button class="mini" data-act="restart">${icon('repeat')} ${t('choose')}</button></div>
     ${S.lastReset(course().key) ? `<div class="set-row"><span class="muted small">${esc(t('undoRestartSub', { d: dayName(S.lastReset(course().key).until) }))}</span><button class="mini" data-act="undorestart">${t('undoRestart')}</button></div>` : ''}
     <div class="set-row"><span>${t('lessonLen')}</span><div class="seg sm">${SESS.map((m) => `<button class="${m === sessMin() ? 'on' : ''}" data-act="sessmin" data-v="${m}">${t('minN', { n: m })}</button>`).join('')}</div></div>
@@ -733,12 +738,12 @@ function coursesSheet() {
     <div class="list">${mine
       .map(([nat, l]) => {
         const on = l === p.target && nat === p.native;
-        const c = buildCourse(nat, l, p.enFields);
+        const c = buildCourse(nat, l, enF());
         const n = c.lessons.filter((x) => isDone(st, c, x)).length;
         return `<button class="row course-row ${on ? 'on' : ''}" data-act="switch" data-n="${nat}" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><div class="grow"><b>${esc(t('lang_' + l))}</b><div class="muted small">${n}/${c.lessons.length} ${t('lessons')}${nat === p.native ? '' : ` · ${esc(LANGS[nat].self)}`}</div></div>${on ? '✓' : ''}</button>`;
       })
       .join('')}${enOffers()}</div>
-    ${p.target === 'en' ? `<button class="secondary" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join('')} ${t('enFieldsEdit')}</button>` : ''}
+    ${p.target === 'en' ? `<button class="secondary" data-act="enfields">${pickedFields(p.native, enF()).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join('')} ${t('enFieldsEdit')}</button>` : ''}
     <button class="secondary" data-act="addcourse">＋ ${t('addCourse')}</button>`);
 }
 
@@ -969,7 +974,7 @@ async function onAct(e) {
     }
     case 'fieldsok': {
       // the course keeps its progress (lesson ids do not change); only which fields come in turn changes
-      S.setPrefs({ enFields: enFieldsFor(prefs().native).filter((f) => ui.ob.sel.has(f)) });
+      S.setPrefs({ enFieldsV: 2, enFields: enFieldsFor(prefs().native).filter((f) => ui.ob.sel.has(f)) });
       if (ui.ob.edit || S.getState().courses[pairKey()]) {
         ui.ob = ui.ob.fresh ? { ...ui.ob, step: 'goal' } : null;
         ui.tab = 'learn';

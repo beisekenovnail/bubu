@@ -32,7 +32,7 @@ export function fmt(text, lang = '', native = '') {
     .join('');
 }
 
-function errText(e) {
+export function errText(e) {
   if (e.code === 'local') return t('aiLocal');
   if (e.code === 'offline') return t('aiOffline');
   if (e.code === 'timeout') return t('aiTimeout');

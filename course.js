@@ -31,7 +31,7 @@ import * as PSK1 from './course/ps-kk-1.js';
 import * as PSK2 from './course/ps-kk-2.js';
 import * as PSR1 from './course/ps-ru-1.js';
 import * as PSR2 from './course/ps-ru-2.js';
-import { EN_UNITS, EN_FIELDS } from './course/en-index.js';
+import { EN_UNITS, EN_FIELDS, EN_MARKS } from './course/en-index.js';
 
 // Kazakh and Russian go from zero to B1; B2 and C1 come later.
 // Units from several files, kept in level order (A1, then A2, then B1); within a level, in file order.
@@ -114,28 +114,41 @@ export const pickedFields = (native, fields) => {
   const got = (fields || []).filter((f) => ok.includes(f));
   return got.length ? got : ok;
 };
-// The picked fields' units taken in turn (one unit of each field, then the next of each …), so lessons mix them.
+// The picked fields' units taken in turn (one unit of each field, two of everyday English, then the next of each …),
+// so lessons mix them.
 function enUnits(native, fields) {
   const col = native === 'zh' ? 2 : 1;
-  const nc = native === 'zh' ? 5 : 4;
+  const z = native === 'zh';
+  const nc = z ? 5 : 4;
   const tt = (x) => (x && (x[native] || x.en)) || '';
   const mk = (u) => ({
     id: u.id, icon: u.icon, extra: true, field: u.field, level: u.level || 'B1', title: tt(u.title), tip: (u.tip && u.tip[native]) || '',
     lessons: [
       ...u.lessons.map((l) => ({
         id: l.id, unit: u.id, alpha: false, title: tt(l.title),
-        words: mergeSame((l.words || []).map((r) => ({ t: r[0], n: r[col] || '', nl: native, read: '', pic: r[3] || '', note: r[nc] || '', rude: r[6] || 0 }))),
+        words: mergeSame((l.words || []).map((r) => ({ t: r[0], n: r[col] || '', nl: native, read: '', pic: r[3] || '', note: r[nc] || '', rude: r[6] || 0, mark: r[7] ?? EN_MARKS[r[0]] ?? (/ /.test(r[0]) ? u.mark || (u.id.startsWith('px') ? 'pv' : '') : '') }))),
         sents: (l.sents || []).map((r) => ({ t: r[0], n: r[col] || '', nl: native, read: '', pic: '' })),
         talk: (l.talk || []).map((r) => ({ who: r[0], t: r[1], n: r[col + 1] || '', nl: native })),
         gram: (l.grammar || []).map((r) => ({ s: r[0], ok: r[1], wrong: r[2], why: r[native === 'zh' ? 4 : 3] || '' })),
+        // more kinds of tasks (tools/en-spec.md): the senses of a particle, a sentence for a situation, a wrong word, a paragraph
+        core: l.core ? {
+          p: l.core.p, card: true, senses: l.core.senses.map((x) => ({ ic: x[0], n: x[z ? 2 : 1], t: x[3], tr: x[z ? 5 : 4] })),
+          items: (l.core.items || []).map((x) => ({ t: x[0], i: x[1], why: x[z ? 3 : 2] })),
+        } : null,
+        picks: (l.pick || []).map((x) => ({ q: x[z ? 1 : 0], ok: x[2], wrong: x[3], why: x[z ? 5 : 4] })),
+        fix: (l.fix || []).map((x) => ({ s: x[0], bad: x[1], ok: x[2], why: x[z ? 4 : 3] })),
+        para: (l.para || []).map((x) => ({ lines: x[0], why: x[z ? 2 : 1] })),
+        // typed tasks: only in the Writing profile
+        write: u.field === 'writing' ? (l.write || []).map((x) => ({ q: x[z ? 1 : 0], src: x[2], model: x[3], min: x[4], tip: x[z ? 6 : 5] })) : [],
+        field: u.field,
       })),
-      { id: u.id + 'h', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.listen, native), words: [], sents: [], talk: [], kind: 'listen' },
-      { id: u.id + 'r', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.review, native), words: [], sents: [], talk: [], kind: 'review' },
+      ...(u.field === 'writing' ? [] : [{ id: u.id + 'h', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.listen, native), words: [], sents: [], talk: [], kind: 'listen' }]),
+      { id: u.id + 'r', unit: u.id, field: u.field, alpha: false, title: titleIn(KIND_TITLE.review, native), words: [], sents: [], talk: [], kind: 'review' },
     ],
   });
-  const by = pickedFields(native, fields).map((f) => EN_UNITS.filter((u) => u.field === f));
+  const by = pickedFields(native, fields).map((f) => ({ list: EN_UNITS.filter((u) => u.field === f), k: f === 'talk' ? 2 : 1 }));
   const out = [];
-  for (let i = 0; by.some((list) => i < list.length); i++) for (const list of by) if (list[i]) out.push(mk(list[i]));
+  while (by.some((x) => x.list.length)) for (const x of by) out.push(...x.list.splice(0, x.k).map(mk));
   return out;
 }
 
@@ -440,6 +453,8 @@ export function withSessions(course, min) {
     return Array.from({ length: n }, (_, i) => ({
       ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap: cap || 18, title: `${l.title} · ${i + 1}/${n}`,
       words: l.kind === 'phr' ? l.words : chunk(l.words, n, i), sents: chunk(l.sents, n, i), talk: i === n - 1 ? l.talk : [], allWords: l.words, gram: chunk(l.gram || [], n, i),
+      core: l.core ? { ...l.core, card: i === 0, items: chunk(l.core.items, n, i) } : null, picks: chunk(l.picks || [], n, i), fix: chunk(l.fix || [], n, i),
+      para: chunk(l.para || [], n, i), write: chunk(l.write || [], n, i),
     }));
   };
   const units = course.units.map((u) => ({ ...u, lessons: u.lessons.flatMap(split) }));
@@ -455,6 +470,9 @@ export const lastDone = (state, course) => {
 };
 // Where the learner is: the first lesson not done after the furthest one done (or null when all are done).
 export const nextLesson = (state, course) => {
+  // English: units added later stand between the old ones (particles, Writing …), so the learner is led to them first
+  // (lessons passed by the level test are marked done, so nothing old comes back)
+  if (course.target === 'en') return course.lessons.find((l) => !isDone(state, course, l)) || null;
   const last = lastDone(state, course);
   return course.lessons.slice(last + 1).find((l) => !isDone(state, course, l)) || course.lessons.find((l) => !isDone(state, course, l)) || null;
 };

@@ -4,7 +4,7 @@ import { $, $$, esc, wrapWords, shuffle, pick, main, alts, tokens, check, show, 
 const fx = (kind) => S.getState().prefs.audio !== false && sfx(kind);
 import { t } from './i18n.js';
 import * as S from './store.js';
-import { aiBox } from './ai.js';
+import { aiBox, errText, fmt } from './ai.js';
 import { emo, icon, bubu, cat, catFor, castFor, buddy, LOOKS, lookKeys, thinkBubu } from './art.js';
 import { lookupWord, loadGloss } from './course.js';
 import { segment, wrongSfx, reason } from './kkgram.js';
@@ -280,6 +280,50 @@ export function grammarEx(course, g, lesson) {
   };
 }
 
+// ---------- English: particles, situations, wrong words, paragraphs, writing ----------
+// What a particle means ("off"): one card with its senses, then "what does OFF do in this sentence?".
+const coreEx = (c) => ({ type: 'core', q: t('qCore', { p: c.p.toUpperCase() }), core: c, uid: `core|${c.p}`, noRec: true });
+function senseEx(course, c, x) {
+  const right = c.senses[x.i];
+  if (!right) return null;
+  const opts = shuffle([right, ...shuffle(c.senses.filter((s) => s !== right)).slice(0, 2)]);
+  return {
+    type: 'mc', sense: c.p, uid: `sense|${x.t}`, noRec: true, item: { t: x.t, n: right.n }, q: t('qSense', { p: c.p.toUpperCase() }), prompt: { text: x.t, lang: course.target },
+    options: opts.map((o) => ({ text: `${o.ic} ${o.n}`, lang: course.native })), answer: opts.indexOf(right), why: x.why,
+  };
+}
+// A situation in the learner's language → the English sentence that fits it.
+function pickEx(course, x) {
+  const opts = shuffle([x.ok, ...x.wrong]);
+  return {
+    type: 'mc', situ: true, uid: `pick|${x.ok}|${x.q}`, noRec: true, item: { t: x.ok, n: '' }, q: t('qPick'), prompt: { text: x.q, lang: course.native },
+    options: opts.map((o) => ({ text: o, lang: course.target })), answer: opts.indexOf(x.ok), why: x.why,
+  };
+}
+// One wrong word in a sentence: tap it.
+const bareW = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+function fixEx(course, x) {
+  const toks = x.s.split(/\s+/);
+  const at = toks.findIndex((w) => bareW(w) === x.bad);
+  if (at < 0) return null;
+  const good = toks.map((w, i) => (i === at ? w.replace(x.bad, x.ok) : w)).join(' ').replace(/\s+/g, ' ').replace(/ ([,.!?;:])/g, '$1').trim();
+  const right = good.charAt(0).toUpperCase() + good.slice(1);
+  return {
+    type: 'spot', uid: `fix|${x.s}`, noRec: true, item: { t: right, n: '' }, q: t('qSpot'), options: toks, answer: at, hint: '', hlang: course.native, lang: course.target,
+    sayAfter: right, why: `${x.bad} → ${x.ok || '✕'}. ${x.why}`,
+  };
+}
+// Sentences of a paragraph in the wrong order.
+function paraEx(course, x) {
+  let tiles = shuffle(x.lines);
+  for (let k = 0; k < 5 && tiles.every((l, i) => l === x.lines[i]); k++) tiles = shuffle(x.lines);
+  return { type: 'bank', order: true, para: true, uid: `para|${x.lines[0]}`, noRec: true, item: { t: x.lines.join(' '), n: '' }, q: t('qPara'), lines: x.lines, tiles, answer: x.lines.join(' '), alang: course.target, why: x.why };
+}
+// The only typed task of the app (Writing profile): the learner writes, Bubu corrects.
+const writeEx = (course, x) => ({ type: 'write', uid: `wr|${x.q}|${x.src || x.model}`, noRec: true, item: { t: x.model, n: '' }, q: x.src ? t('qRewrite') : t('qWrite'), task: x.q, src: x.src, model: x.model, min: x.min || 4, tip: x.tip, alang: course.target });
+const situTasks = (course, l) => [...(l.picks || []).map((x) => pickEx(course, x)), ...(l.fix || []).map((x) => fixEx(course, x))].filter(Boolean);
+const senseTasks = (course, l) => (l.core ? l.core.items.map((x) => senseEx(course, l.core, x)).filter(Boolean) : []);
+
 // ---------- more tasks without typing: dialogue order, numbers, true/false, pairs by ear, speed round ----------
 // Put 3-4 lines of a dialogue in order (tap or drag them).
 export function orderEx(course, lesson) {
@@ -429,6 +473,8 @@ function reviewItems(course, lesson) {
   out.push(...kkExtras(course, Sx, W), ...kkExtras(course, Sx, W).slice(0, 1));
   out.push(orderEx(course, pick(U.filter((l) => l.talk?.length >= 3), 1)[0]), numberEx(course, lesson), numberEx(course, lesson));
   pick(U.flatMap((l) => l.gram || []), 5).forEach((g) => out.push(grammarEx(course, g)));
+  out.push(...pick(U.flatMap((l) => situTasks(course, l)), 4), ...pick(U.flatMap((l) => senseTasks(course, l)), 2));
+  pick(U.flatMap((l) => l.para || []), 1).forEach((x) => out.push(paraEx(course, x)));
   pick(W.filter((w) => w.pic), 2).forEach((w) => out.push(tfEx(course, w, pool)));
   if (voiceOn(course)) out.push(hearPairsEx(course, pick(W, 5)));
   const speed = speedEx(course, W);
@@ -472,7 +518,7 @@ function unique(course, items) {
   };
   for (let x of items) {
     if (!x) continue;
-    if (x.type === 'teach' || x.type === 'story') {
+    if (x.type === 'teach' || x.type === 'story' || x.type === 'core') {
       out.push(x);
       continue;
     }
@@ -493,7 +539,12 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   if (lesson.kind === 'phr') return phraseItems(course, lesson, repeat);
   if (lesson.kind === 'story') return storyItems(course, lesson);
   if (lesson.kind === 'listen') return listenItems(course, lesson).slice(0, lesson.cap || 99);
-  if (lesson.kind === 'review') return reviewItems(course, lesson).slice(0, lesson.cap || 99);
+  if (lesson.kind === 'review') {
+    const list = reviewItems(course, lesson);
+    // more kinds of tasks than fit in a short session: take them from all kinds, not the first ones
+    const W1 = lesson.field === 'writing' ? pick(siblings(course, lesson).flatMap((l) => l.write || []), 1).map((x) => writeEx(course, x)) : [];
+    return [...list.slice(0, (lesson.cap || 99) - W1.length), ...W1];
+  }
   const W = lesson.words;
   const Sx = lesson.sents;
   if (lesson.alpha) {
@@ -557,17 +608,22 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   if (repeat || strong) pick(W, 2).forEach((w) => rest.push(typeEx(course, w, lesson)));
   // the dialogue comes last, after the words and sentences it uses
   for (let k = rest.length - 1; k >= 0; k--) if (rest[k]?.type === 'pairs' && rest[k].items.length < 3) rest.splice(k, 1);
-  const G = shuffle((lesson.gram || []).map((g) => grammarEx(course, g, lesson)).filter(Boolean));
+  const G = shuffle([...(lesson.gram || []).map((g) => grammarEx(course, g, lesson)), ...situTasks(course, lesson), ...(lesson.para || []).map((x) => paraEx(course, x))].filter(Boolean));
   if (G.length) {
-    // a grammar lesson: every "choose the form" task, with a few word and sentence tasks between them
-    const other = spread([...must.filter(Boolean), ...shuffle(rest.filter((x) => x && x !== talk))]).slice(0, Math.max(4, 14 - G.length));
+    // a grammar lesson: every "choose the form" (and situation, wrong word, paragraph) task, with a few word and
+    // sentence tasks between them; a particle's card and its sense tasks open the lesson, typed tasks close it
+    const senses = shuffle(senseTasks(course, lesson));
+    const open = lesson.core ? [...(lesson.core.card ? [coreEx(lesson.core)] : []), ...senses] : [];
+    const typed = (lesson.write || []).map((x) => writeEx(course, x));
+    const spk = lesson.field === 'talk' && speakOn(course) ? speakEx(course, sayable(course, Sx)) : null;
+    const other = spread([...must.filter(Boolean), ...shuffle(rest.filter((x) => x && x !== talk))]).slice(0, Math.max(4, 14 - G.length - senses.length - typed.length * 2));
     const mix = [];
     while (G.length || other.length) {
       if (G.length) mix.push(G.shift());
       if (G.length) mix.push(G.shift());
       if (other.length) mix.push(other.shift());
     }
-    return [...intro, ...mix, ...(talk ? [talk] : [])].filter(Boolean);
+    return [...open, ...intro, ...mix, ...(spk ? [spk] : []), ...(talk ? [talk] : []), ...typed].filter(Boolean);
   }
   const sp = speakOn(course) && speakEx(course, sayable(course, Sx));
   const room = (lesson.cap ? Math.max(3, lesson.cap - intro.length) : Math.max(8, (repeat ? 14 : 17) - intro.length / 2)) - (talk ? 1 : 0) - (sp ? 1 : 0);
@@ -661,6 +717,8 @@ export function practiceItems(course, { hard = null } = {}) {
   if (voice && learned.length >= 5) out.push(hearPairsEx(course, pick(learned, 5)));
   const doneGram = course.lessons.filter((l) => l.gram?.length && st.done[`${course.key}:${l.id}`]).flatMap((l) => l.gram);
   pick(doneGram, 3).forEach((g) => out.push(grammarEx(course, g)));
+  const doneL = course.lessons.filter((l) => (l.picks?.length || l.core) && st.done[`${course.key}:${l.id}`]);
+  out.push(...pick(doneL.flatMap((l) => [...situTasks(course, l), ...senseTasks(course, l)]), 3));
   const nb = numberEx(course, null);
   if (nb) out.push(nb);
   const speed = learned.length >= 8 && speedEx(course, pick(learned, 10));
@@ -744,6 +802,11 @@ function scene(promptHTML, key) {
 // how rude a word is: 1-5 chili peppers and a label
 const rudeHTML = (w) => (w.rude ? `<div class="rude r${w.rude}">${'🌶️'.repeat(Math.min(5, w.rude))} ${esc(t('rude' + Math.min(5, w.rude)))}</div>` : '');
 
+// a fixed expression or a phrasal verb is marked, so it is learned as one piece
+const markHTML = (w) => (w.mark ? `<div class="mark ${w.mark}">${w.mark === 'pv' ? '🧩' : '📌'} ${esc(t('mark_' + w.mark))}</div>` : '');
+// the particle of a phrasal verb in colour
+const lightUp = (html, p) => html.replace(/<span class="w" data-w="([^"]+)">/g, (m, w) => (w.toLowerCase() === p || (p === 'in' && w.toLowerCase() === 'into') ? `<span class="w lit" data-w="${w}">` : m));
+
 function renderEx(ex) {
   const c = run.course;
   let body = '';
@@ -755,7 +818,7 @@ function renderEx(ex) {
     const napper = [...main(w.t)].length % 3 === 0 ? `<div class="card-cat">${cat(k, k === 'grey' ? 'sleep' : 'loaf')}</div>` : '';
     body = `<div class="stage">
         <div class="stage-bubu">${bubu(w.ex ? 'point' : 'wave', '', [...main(w.t)].length % 3 ? lookKeys(c.target, { wide: false })[[...main(w.t)].reduce((a, ch) => a + ch.codePointAt(0), 0) % lookKeys(c.target, { wide: false }).length] : '')}</div>
-        <div class="word-card">${napper}${w.pic ? `<span class="pic xl">${emo(w.pic)}</span>` : ''}
+        <div class="word-card">${napper}${markHTML(w)}${w.pic ? `<span class="pic xl">${emo(w.pic)}</span>` : ''}
           <div class="teach-w"><b>${esc(show(main(w.t), c.target))}</b>${sayBtn(w.t, c.target)}${slowBtn(w.t, c.target)}</div>
           ${r ? `<i class="read">${esc(r)}</i>` : ''}
           <div class="mean">${esc(show(main(w.n), nl(c, w)))}</div>
@@ -768,9 +831,26 @@ function renderEx(ex) {
       .map((w) => {
         const r = w.read || translit(main(w.t), c.target);
         const eg = !ex.alpha && w.ex ? `<div class="eg">${sayBtn(w.ex.t, c.target)}<div><span class="ptext">${wrapWords(main(w.ex.t))}</span><small>${esc(show(main(w.ex.n), nl(c, w.ex)))}</small></div></div>` : '';
-        return `<div class="teach-row">${w.pic ? `<span class="pic">${emo(w.pic)}</span>` : ex.alpha ? '' : sayBtn(w.t, c.target)}<div class="grow"><div class="teach-w"><b class="${ex.alpha ? 'big-letter' : ''}">${esc(show(main(w.t), c.target))}</b>${r && !ex.alpha ? ` <i>${esc(r)}</i>` : ''}${w.pic ? sayBtn(w.t, c.target) : ''}${ex.alpha ? '' : slowBtn(w.t, c.target)}</div><div class="muted">${esc(show(main(w.n), nl(c, w)))}</div>${rudeHTML(w)}${w.note ? `<div class="w-note">${esc(w.note)}</div>` : ''}${eg}</div></div>`;
+        return `<div class="teach-row">${w.pic ? `<span class="pic">${emo(w.pic)}</span>` : ex.alpha ? '' : sayBtn(w.t, c.target)}<div class="grow"><div class="teach-w"><b class="${ex.alpha ? 'big-letter' : ''}">${esc(show(main(w.t), c.target))}</b>${r && !ex.alpha ? ` <i>${esc(r)}</i>` : ''}${w.pic ? sayBtn(w.t, c.target) : ''}${ex.alpha ? '' : slowBtn(w.t, c.target)}</div><div class="muted">${esc(show(main(w.n), nl(c, w)))}</div>${markHTML(w)}${rudeHTML(w)}${w.note ? `<div class="w-note">${esc(w.note)}</div>` : ''}${eg}</div></div>`;
       })
       .join('')}</div>`;
+  } else if (ex.type === 'core') {
+    body = `<div class="core"><div class="core-p">${esc(ex.core.p)}${sayBtn(ex.core.p, c.target)}</div>${ex.core.senses
+      .map((x) => `<div class="core-row"><span class="core-ic">${esc(x.ic)}</span><div><b>${esc(x.n)}</b><div class="core-eg">${sayBtn(x.t, c.target)}<div><span class="ptext">${lightUp(wrapWords(x.t), ex.core.p)}</span><small>${esc(x.tr)}</small></div></div></div></div>`)
+      .join('')}</div>`;
+  } else if (ex.type === 'write') {
+    const saved = drafts()[ex.uid] || '';
+    body = `<div class="wr-task">${esc(ex.task)}</div>
+      ${ex.src ? `<div class="wr-src">${sayBtn(ex.src, c.target)}<span class="ptext">${wrapWords(ex.src)}</span></div>` : ''}
+      <textarea id="typed" class="typed wr" rows="${ex.min > 14 ? 6 : 4}" maxlength="1100" lang="en" placeholder="${esc(t('wrHere'))}" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false">${esc(saved)}</textarea>
+      <div class="wr-bar"><button class="link small" data-l="wrtip">${icon('bulb')} ${t('wrTip')}</button><span class="muted small" id="wrCount"></span></div>
+      <div class="wr-tip" id="wrTip" hidden>${esc(ex.tip || '')}</div><div id="wrOut"></div>`;
+  } else if (ex.type === 'mc' && ex.sense) {
+    body = `${scene(`<div class="prompt">${sayBtn(ex.prompt.text, c.target)}<div><span class="ptext">${lightUp(wrapWords(ex.prompt.text), ex.sense)}</span></div></div>`, ex.uid)}
+      <div class="opts gram-opts">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}"><span class="k">${i + 1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
+  } else if (ex.type === 'mc' && ex.situ) {
+    body = `${scene(`<div class="prompt"><div class="situ">${esc(ex.prompt.text)}</div></div>`, ex.uid)}
+      <div class="opts gram-opts">${ex.options.map((o, i) => `<button class="opt" data-opt="${i}"><span class="k">${i + 1}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
   } else if (ex.type === 'story') {
     // narrator lines in the middle, the first speaker on the left, everyone else on the right
     const first = ex.lines.find((x) => x.who)?.who;
@@ -865,7 +945,7 @@ function paint() {
       ${run.kind === 'placement' ? `<button class="link small" data-l="skip">${t('dontKnow')}</button>` : ''}
     </div>
     <div class="lsn-body" id="lsnBody">${renderEx(ex)}</div>
-    <div class="lsn-foot" id="lsnFoot">${ex.type === 'teach' || ex.type === 'story' ? `<button class="primary wide" data-l="learned">${t('gotIt')}</button>` : `<button class="primary wide" data-l="check" disabled>${t('check')}</button>`}</div>`;
+    <div class="lsn-foot" id="lsnFoot">${ex.type === 'teach' || ex.type === 'story' || ex.type === 'core' ? `<button class="primary wide" data-l="learned">${t('gotIt')}</button>` : `<button class="primary wide" data-l="check" disabled>${t('check')}</button>`}</div>`;
   run.pick = null;
   run.pairMiss = false;
   run.built = [];
@@ -874,6 +954,7 @@ function paint() {
   if (ex.say && ex.type !== 'bank') autoSay(ex.say);
   if (ex.listen || (ex.hear && ex.type === 'bank')) autoSay(ex.say);
   if (ex.type === 'type') setTimeout(() => $('#typed')?.focus(), 50);
+  if (ex.type === 'write') countWords(ex);
   // a long dialogue: show the reply options, the earlier lines stay one swipe up
   if (ex.type === 'talk') requestAnimationFrame(() => $('#lsnBody .opts')?.scrollIntoView({ block: 'end' }));
   if (ex.type === 'story') requestAnimationFrame(() => $$('#lsnBody .st-line.new').pop()?.scrollIntoView({ block: 'nearest' }));
@@ -918,8 +999,9 @@ function grade() {
   const ex = run.queue[run.i];
   let res;
   let shown = '';
+  if (ex.type === 'write') return checkWriting(ex);
   if (ex.type === 'bank' && ex.order) {
-    res = { ok: run.built.length === ex.lines.length && run.built.every((ti, k) => ex.tiles[ti] === ex.lines[k]) };
+    res = { ok: run.built.length === ex.lines.length && run.built.every((ti, k) => ex.tiles[ti] === ex.lines[k]), why: ex.why };
     shown = ex.answer;
   } else if (ex.type === 'mc' || ex.type === 'blank' || ex.type === 'talk' || ex.type === 'spot' || ex.type === 'tf') {
     res = { ok: run.pick === ex.answer, why: ex.why };
@@ -976,7 +1058,7 @@ function listen(ex) {
   $$('.sw').forEach((w) => w.classList.remove('hit', 'miss'));
   const r = new SR();
   rec = r;
-  r.lang = 'ru-RU';
+  r.lang = LANGS[run.course.target].tts;
   r.interimResults = true;
   r.continuous = false;
   r.maxAlternatives = 3;
@@ -1021,6 +1103,125 @@ function judge(ex, given, shown) {
     .then((d) => (d?.acceptable ? { ok: true, note: 'ai', want: shown, why: d.note } : { ok: false, why: d?.note || '' }))
     .catch(() => ({ ok: false }))
     .then((res) => run?.queue[run.i] === ex && run.state === 'judging' && finish(ex, res, shown));
+}
+
+// ---------- writing: typed answers corrected by the AI ----------
+// The draft is kept on the phone until the task is done, so a lost connection or a closed app loses nothing.
+const DRAFTS = 'la_drafts';
+const drafts = () => {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS) || '{}');
+  } catch {
+    return {};
+  }
+};
+function saveDraft(ex, text) {
+  const d = drafts();
+  delete d[ex.uid];
+  if (text) d[ex.uid] = text;
+  try {
+    localStorage.setItem(DRAFTS, JSON.stringify(Object.fromEntries(Object.entries(d).slice(-20))));
+  } catch {}
+}
+const wordN = (x) => (x.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+function countWords(ex) {
+  const n = wordN($('#typed')?.value || '');
+  const el = $('#wrCount');
+  if (el) el.textContent = t('wrWords', { n, m: ex.min });
+  setReady(n >= ex.min);
+}
+// "SCORE: 4 / FIXED: … / TIPS: - …" → its parts (the AI may add bold marks or leave a part out)
+export function parseWriting(text) {
+  const s = String(text || '').replace(/\r/g, '').replace(/^[\s*#]*(SCORE|FIXED|TIPS)[\s*]*:[*]*/gim, '\n$1:');
+  const at = (k) => s.search(new RegExp(`^\\s*${k}\\s*:`, 'im'));
+  const cutAt = (k, ...next) => {
+    const a = at(k);
+    if (a < 0) return '';
+    const ends = next.map(at).filter((x) => x > a);
+    return s.slice(a, ends.length ? Math.min(...ends) : undefined).replace(new RegExp(`^\\s*${k}\\s*:`, 'i'), '').trim();
+  };
+  const score = parseInt(cutAt('SCORE', 'FIXED', 'TIPS'), 10);
+  const fixed = cutAt('FIXED', 'TIPS', 'SCORE').replace(/\*\*/g, '').replace(/^["“”]+|["“”]+$/g, '').trim();
+  const tips = cutAt('TIPS', 'SCORE', 'FIXED');
+  return { score: score >= 0 && score <= 5 ? score : null, fixed, tips: tips || (fixed ? '' : s.trim()) };
+}
+// The corrected text with its new words marked and the words taken out struck through.
+export function diffWords(a, b) {
+  const cut = (x) => x.trim().replace(/\s*\n\s*/g, ' ¶ ').split(/\s+/); // ¶ = a new line
+  const A = cut(a);
+  const B = cut(b);
+  const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
+  for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < A.length || j < B.length) {
+    if (i < A.length && j < B.length && A[i] === B[j]) {
+      out.push(esc(B[j++]));
+      i++;
+    } else if (i < A.length && (j >= B.length || L[i + 1][j] >= L[i][j + 1])) out.push(`<s>${esc(A[i++])}</s>`);
+    else out.push(`<mark>${esc(B[j++])}</mark>`);
+  }
+  return out.filter((x) => x !== '<s>¶</s>').map((x) => (x === '¶' || x === '<mark>¶</mark>' ? '<br>' : x)).join(' ');
+}
+const LANG_EN = { ru: 'Russian', zh: 'Simplified Chinese' };
+function checkWriting(ex) {
+  const text = $('#typed').value.trim();
+  if (!text) return;
+  saveDraft(ex, text);
+  document.activeElement?.blur?.();
+  run.state = 'judging';
+  $('#typed').readOnly = true;
+  $('#wrOut').innerHTML = '';
+  $('#lsnFoot').className = 'lsn-foot judging';
+  $('#lsnFoot').innerHTML = `<div class="judge-wait" role="status">${thinkBubu()}<div class="jw-text"><b>${t('bubuWriting')}</b><span class="muted small">${t('bubuWriting2')} <span class="dots"><i></i><i></i><i></i></span></span></div></div>`;
+  const nat = LANG_EN[run.course.native] || 'English';
+  const messages = [
+    { role: 'user', text: `Correct my short English writing exercise like a kind, exact writing teacher.\nTask: ${ex.task}${ex.src ? `\nSource text: "${ex.src}"` : ''}\nAnswer in exactly this form, nothing else:\nSCORE: a number 0-5 (5 = correct, natural and does the task; 4 = one small slip; 3 = a few mistakes; 1-2 = hard to understand or only part of the task; 0 = off the task)\nFIXED: my own text in English with the fewest changes that make it correct and natural (unchanged if it is fine)\nTIPS: 1-3 short lines in ${nat}, each starting with "- ": what was wrong and the rule. If all is fine, one line of praise and one idea to make it better.` },
+    { role: 'user', text: `One possible answer (mine may differ, that is fine): "${ex.model}"` },
+    { role: 'user', text: `My text:\n${text}` },
+  ];
+  const ask = S.askAI({ action: 'chat', native: run.course.native, target: run.course.target, messages });
+  const late = new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'timeout' })), 25000));
+  const r0 = run;
+  Promise.race([ask, late])
+    .then((d) => ({ d: parseWriting(d?.text) }), (e) => ({ e }))
+    .then(({ d, e }) => run === r0 && run.queue[run.i] === ex && run.state === 'judging' && (e || !(d.fixed || d.tips) ? writingFailed(ex, e) : writingDone(ex, text, d)));
+}
+const modelHTML = (ex) => `<div class="wr-card"><small>${t('wrModel')}</small><div class="wr-model">${sayBtn(ex.model, 'en')}<span class="ptext">${wrapWords(ex.model)}</span></div></div>`;
+// No answer from the AI: try again, or compare with the model answer yourself.
+function writingFailed(ex, e) {
+  run.state = 'answer';
+  $('#typed').readOnly = false;
+  const foot = $('#lsnFoot');
+  foot.className = 'lsn-foot';
+  foot.innerHTML = `<div class="wr-err">${esc(errText(e || new Error('')))} ${esc(t('wrKept'))}</div><button class="primary wide" data-l="check">${icon('repeat')} ${t('retry')}</button><button class="link wide" data-l="wrself">${t('wrSelf')}</button>`;
+}
+function writingDone(ex, text, d) {
+  const ok = d ? d.score === null || d.score >= 3 : true;
+  run.state = 'feedback';
+  if (!ex.counted) {
+    ex.counted = true;
+    run.answered++;
+    run.correct++;
+    run.log.push({ ex, ok });
+  } else if (ok) {
+    const l = run.log.find((x) => x.ex === ex);
+    if (l) l.ok = true;
+  }
+  run.combo = ok ? run.combo + 1 : 0;
+  saveDraft(ex, '');
+  run.lastRes = { ex, ok, given: text, shown: ex.model };
+  fx(ok ? 'ok' : 'bad');
+  $('#typed').readOnly = true;
+  const same = d?.fixed && diffWords(text, d.fixed);
+  const stars = d && d.score !== null ? `<div class="wr-stars" aria-label="${d.score}/5">${[1, 2, 3, 4, 5].map((k) => `<span class="${k <= d.score ? 'on' : ''}">★</span>`).join('')}</div>` : '';
+  $('#wrOut').innerHTML = `${d ? `${stars}${same ? `<div class="wr-card fixed"><small>${t(/<(s|mark)>/.test(same) ? 'wrFixed' : 'wrNoFix')}</small><div class="wr-diff">${same}</div></div>` : ''}${d.tips ? `<div class="wr-card tips">${fmt(d.tips, 'en', run.course.native)}</div>` : ''}` : ''}${modelHTML(ex)}`;
+  $('#lsnFoot').className = 'lsn-foot fb ' + (ok ? 'ok' : 'bad');
+  $('#lsnFoot').innerHTML = `<div class="fb-head"><span class="fb-bubu">${bubu(ok ? 'cheer' : 'hold')}</span>${esc(d ? t(ok ? (d.score === 5 ? 'wrGreat' : 'wrGood') : 'wrMore') : t('wrCompare'))}</div>
+    <button class="link fb-why" data-l="wragain">${icon('repeat')} ${t('wrAgain')}</button><button class="primary wide" data-l="next">${t('continue')}</button>`;
+  celebrate(ok);
+  setTimeout(() => $('#wrOut')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
 }
 
 function finish(ex, res, shown) {
@@ -1157,6 +1358,7 @@ function close() {
 
 function onKey(e) {
   if (!run) return;
+  if (e.key === 'Enter' && document.activeElement?.classList.contains('wr') && run.state !== 'feedback') return; // a new line in a longer text
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     if (run.state === 'feedback') next();
@@ -1331,6 +1533,21 @@ function onClick(e) {
     return next();
   }
   if (act === 'check') return grade();
+  if (act === 'wrtip') return void ($('#wrTip').hidden = !$('#wrTip').hidden);
+  if (act === 'wrself') return writingDone(ex, $('#typed').value.trim(), null);
+  if (act === 'wragain') {
+    // the learner improves their own text; the corrections stay in sight below it
+    const v = $('#typed').value;
+    run.state = 'answer';
+    $('#typed').readOnly = false;
+    $('#lsnFoot').className = 'lsn-foot';
+    $('#lsnFoot').innerHTML = `<button class="primary wide" data-l="check">${t('check')}</button>`;
+    saveDraft(ex, v);
+    countWords(ex);
+    $('#typed').scrollIntoView({ block: 'center' });
+    $('#typed').focus();
+    return;
+  }
   if (act === 'learned') {
     fx('tap');
     run.correct++;
@@ -1424,6 +1641,10 @@ function onClick(e) {
 }
 
 function onInput(e) {
+  if (e.target.id === 'typed' && run?.queue[run.i]?.type === 'write') {
+    saveDraft(run.queue[run.i], e.target.value);
+    return countWords(run.queue[run.i]);
+  }
   if (e.target.id === 'typed' && run?.state === 'answer') setReady(e.target.value.trim().length > 0);
 }
 
@@ -1436,7 +1657,7 @@ function explain() {
   sheet.innerHTML = `<div class="sheet"><div class="sheet-head"><h2 class="h-ic">${icon('bulb')} ${t('explain')}</h2><button class="icon-btn" data-close>✕</button></div><div class="ai-out"></div></div>`;
   document.body.append(sheet);
   sheet.addEventListener('click', (e) => (e.target === sheet || e.target.closest('[data-close]')) && sheet.remove());
-  const q = ex.type === 'talk' ? ex.lines.slice(0, -1).map((x) => `${x.who}: ${main(x.t)}`).join('\n') + '\nB: ?' : ex.type === 'mc' ? main(ex.prompt.text) : ex.type === 'pairs' ? '' : ex.type === 'blank' ? main(ex.item.t) : ex.listen ? '(listening) ' + main(ex.say) : main(ex.prompt.text);
+  const q = ex.type === 'talk' ? ex.lines.slice(0, -1).map((x) => `${x.who}: ${main(x.t)}`).join('\n') + '\nB: ?' : ex.type === 'mc' ? main(ex.prompt.text) : ex.type === 'pairs' ? '' : ex.type === 'blank' ? main(ex.item.t) : ex.listen ? '(listening) ' + main(ex.say) : main(ex.prompt?.text || ex.item?.t || '');
   aiBox($('.ai-out', sheet), { action: 'explain', native: c.native, target: c.target, task: ex.q, question: q, given: String(r.given ?? ''), correct: r.shown, ok: r.ok });
 }
 
@@ -1450,11 +1671,12 @@ export function play({ course, items, kind = 'lesson', onExit, onAnswer }) {
   for (const ex of items) {
     texts.push(ex.say, ex.sayAfter);
     if (ex.prompt?.lang === T) texts.push(ex.prompt.text);
-    for (const x of [...(ex.items || []), ...(ex.lines || [])]) texts.push(x.t, x.ex?.t);
+    for (const x of [...(ex.items || []), ...(ex.lines || [])]) if (x.t) texts.push(x.t, x.ex?.t);
     for (const o of ex.options || []) if (o?.lang === T) texts.push(o.text);
     if (ex.item?.t && !ex.number) texts.push(ex.item.t);
     if (ex.seq) texts.push(...ex.seq);
     if (ex.order) texts.push(...ex.lines);
+    if (ex.core) texts.push(ex.core.p, ...ex.core.senses.map((x) => x.t));
     if (ex.shownW) texts.push(ex.shownW.t);
   }
   preloadClips(texts, T);
