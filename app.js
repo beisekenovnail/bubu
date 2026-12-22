@@ -176,7 +176,7 @@ function obHTML() {
   if (o.step === 'target')
     return `<div class="ob">${head(t('iLearn'), o.fresh)}<div class="lang-grid">${LANG_IDS.filter((l) => l !== p.native && (l !== 'en' || enFieldsFor(p.native).length))
       .map((l) => `<button class="lang" data-act="target" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><b>${esc(t('lang_' + l))}</b>${l === 'kk' || l === 'ru' || l === 'en' ? `<span class="star">★ ${t('fullCourse')}</span>` : ''}</button>`)
-      .join('')}</div>${o.fresh ? '' : `<button class="link center-block" data-act="obcancel">${t('cancel')}</button>`}</div>`;
+      .join('')}</div>${enOffers() ? `<div class="list">${enOffers()}</div>` : ''}${o.fresh ? '' : `<button class="link center-block" data-act="obcancel">${t('cancel')}</button>`}</div>`;
   if (o.step === 'fields') {
     const sel = o.sel || new Set(pickedFields(p.native, p.enFields));
     o.sel = sel;
@@ -708,18 +708,36 @@ function restartSheet() {
       .join('')}</div>`, 'tall');
 }
 
+// The English course is taught in Russian and in Chinese. Someone who learns Kazakh from English has "I speak: English",
+// so it is offered here by the language it is taught in (picking it also switches "I speak").
+const EN_IN = { ru: 'Английский на русском', zh: '用中文学英语' };
+function enOffers() {
+  const p = prefs();
+  const st = S.getState();
+  if (enFieldsFor(p.native).length) return '';
+  return Object.keys(EN_IN)
+    .filter((n) => !st.courses[`${n}>en`])
+    .map((n) => `<button class="row course-row" data-act="enstart" data-n="${n}"><span class="flag">${LANGS.en.flag}</span><div class="grow"><b>${EN_IN[n]}</b><div class="muted small">${enFieldsFor(n).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join(' ')}</div></div>＋</button>`)
+    .join('');
+}
+
 function coursesSheet() {
   const st = S.getState();
   const p = prefs();
-  const mine = LANG_IDS.filter((l) => l !== p.native && st.courses[`${p.native}>${l}`]);
+  // every started course, also the ones taught in another language
+  const all = Object.keys(st.courses)
+    .map((k) => k.split('>'))
+    .filter(([n, l]) => LANG_IDS.includes(n) && LANG_IDS.includes(l) && n !== l && (l !== 'en' || enFieldsFor(n).length));
+  const mine = [...all.filter(([n]) => n === p.native), ...all.filter(([n]) => n !== p.native)];
   sheet(`<div class="sheet-head"><h2>${t('myCourses')}</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="list">${mine
-      .map((l) => {
-        const c = buildCourse(p.native, l, p.enFields);
+      .map(([nat, l]) => {
+        const on = l === p.target && nat === p.native;
+        const c = buildCourse(nat, l, p.enFields);
         const n = c.lessons.filter((x) => isDone(st, c, x)).length;
-        return `<button class="row course-row ${l === p.target ? 'on' : ''}" data-act="switch" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><div class="grow"><b>${esc(t('lang_' + l))}</b><div class="muted small">${n}/${c.lessons.length} ${t('lessons')}</div></div>${l === p.target ? '✓' : ''}</button>`;
+        return `<button class="row course-row ${on ? 'on' : ''}" data-act="switch" data-n="${nat}" data-l="${l}"><span class="flag">${LANGS[l].flag}</span><div class="grow"><b>${esc(t('lang_' + l))}</b><div class="muted small">${n}/${c.lessons.length} ${t('lessons')}${nat === p.native ? '' : ` · ${esc(LANGS[nat].self)}`}</div></div>${on ? '✓' : ''}</button>`;
       })
-      .join('')}</div>
+      .join('')}${enOffers()}</div>
     ${p.target === 'en' ? `<button class="secondary" data-act="enfields">${pickedFields(p.native, p.enFields).map((f) => emo(EN_FIELD_ICONS[f], 'inl')).join('')} ${t('enFieldsEdit')}</button>` : ''}
     <button class="secondary" data-act="addcourse">＋ ${t('addCourse')}</button>`);
 }
@@ -937,6 +955,10 @@ async function onAct(e) {
     }
     case 'obcancel':
       if (ui.ob.prev) S.setPrefs({ target: ui.ob.prev });
+      if (ui.ob.prevNative) {
+        S.setPrefs({ native: ui.ob.prevNative });
+        setLang(ui.ob.prevNative);
+      }
       ui.ob = null;
       return render();
     case 'fieldtog': {
@@ -990,8 +1012,17 @@ async function onAct(e) {
       return render();
     case 'courses':
       return coursesSheet();
+    case 'enstart': {
+      const old = prefs();
+      closeSheet();
+      ui.ob = { step: 'fields', fresh: Boolean(ui.ob?.fresh), prev: old.target, prevNative: old.native };
+      S.setPrefs({ native: el.dataset.n, target: 'en' });
+      setLang(el.dataset.n);
+      return render();
+    }
     case 'switch':
-      S.setPrefs({ target: el.dataset.l });
+      S.setPrefs({ native: el.dataset.n, target: el.dataset.l });
+      setLang(el.dataset.n);
       closeSheet();
       ui.tab = 'learn';
       ui.scrollTo = 'cur';
