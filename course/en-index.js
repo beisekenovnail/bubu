@@ -32,6 +32,8 @@ import * as GAP2 from './en-gap-2.js';
 import * as VERBS1 from './en-verbs-1.js';
 import * as VERBS2 from './en-verbs-2.js';
 import * as FAVOR1 from './en-favor-1.js';
+import * as EVERY1 from './en-everyday-1.js';
+import * as EVERY2 from './en-everyday-2.js';
 import * as WRITING4 from './en-writing-4.js';
 import * as RULES1 from './en-rules-1.js';
 import * as RULES2 from './en-rules-2.js';
@@ -63,7 +65,7 @@ const MORE = [...MORE2.UNITS, ...MORE1.UNITS, ...MORE3.UNITS.filter((u) => u.fie
 // everyday English: words and phrases, a particle or phrasal verb, tenses, "just / already / have been", daily life,
 // fine differences (wipe, spill, soak), fixed expressions, idioms and linking words,
 // vegetables and fruit with pictures, exact differences (scare / startle / intimidate), looked-up words
-const TALK = zip([...TALK1.UNITS, ...TALK2.UNITS], [...RULES1.UNITS, ...RULES2.UNITS], [...TIME1.UNITS, ...HAVE1.UNITS], [...PHR1.UNITS, ...PHR2.UNITS, ...PHR3.UNITS, ...PHR4.UNITS], [VERBS1.UNITS[0], ...FAVOR1.UNITS, ...VERBS1.UNITS.slice(1), ...VERBS2.UNITS], [...FINE1.UNITS, ...FINE2.UNITS], TENSES.UNITS, IDIOMS1.UNITS, FOOD1.UNITS, [...ROAD1.UNITS.filter((u) => u.field === 'talk'), ...SENSE1.UNITS], [...DIFF1.UNITS, ...DIFF2.UNITS], [...GAP1.UNITS, ...GAP2.UNITS], [...DAILY1.UNITS, ...DAILY2.UNITS], MORE, [...FIXED1.UNITS, ...FIXED2.UNITS]);
+const TALK = zip([...TALK1.UNITS, ...TALK2.UNITS], [...RULES1.UNITS, ...RULES2.UNITS], [...TIME1.UNITS, ...HAVE1.UNITS], [...PHR1.UNITS, ...PHR2.UNITS, ...PHR3.UNITS, ...PHR4.UNITS], [VERBS1.UNITS[0], ...zip([...EVERY1.UNITS, ...EVERY2.UNITS], FAVOR1.UNITS), ...VERBS1.UNITS.slice(1), ...VERBS2.UNITS], [...FINE1.UNITS, ...FINE2.UNITS], TENSES.UNITS, IDIOMS1.UNITS, FOOD1.UNITS, [...ROAD1.UNITS.filter((u) => u.field === 'talk'), ...SENSE1.UNITS], [...DIFF1.UNITS, ...DIFF2.UNITS], [...GAP1.UNITS, ...GAP2.UNITS], [...DAILY1.UNITS, ...DAILY2.UNITS], MORE, [...FIXED1.UNITS, ...FIXED2.UNITS]);
 
 // ecology: the basics first, then the words of the learner's own papers in turn with the older units
 const ECO = zip([...ECO1.UNITS, ...ECO2.UNITS], [...FIELD1.UNITS, ...ECO3.UNITS, ...ECO4.UNITS, ...ECO5.UNITS, ...MORE3.UNITS.filter((u) => u.field === 'eco')]);
