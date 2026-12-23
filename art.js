@@ -1,6 +1,8 @@
 // Bubu's own look: the chick Bubu and the round cats (flat, soft, drawn in SVG so they can pose),
 // small line icons, and soft 3D pictures for words in place of the phone's emoji.
 import { FLUENT } from './art/fluent.js';
+import { foodSvg } from './art/food.js';
+import { timeSvg } from './art/time.js';
 
 // ---------- pictures ----------
 const CDN = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
@@ -18,6 +20,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&
 // A word picture: the soft 3D image when there is one (the emoji itself while offline or missing).
 export function emo(e, cls = '') {
   if (!e) return '';
+  if (e[0] === ':') return foodSvg(e.slice(1), cls) || timeSvg(e.slice(1), cls); // our own drawing: ':cilantro', ':t-still'
   const f = fileFor(e);
   return f ? `<img class="emo ${cls}" src="${CDN}${f}.webp" alt="${esc(e)}" draggable="false" decoding="async" crossorigin="anonymous">` : `<span class="emo-txt ${cls}">${esc(e)}</span>`;
 }
@@ -58,6 +61,8 @@ const P = {
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.5-5.6 3.9-8.3.5 1.9 1.5 3 2.6 3.6.2-2.7 1.4-5.3 3.4-7.1-.2 3 1.6 4.9 2.6 6.7.9 1.6 1.4 3.2 1.4 4.9C19.4 18.3 16 21 12 21z" fill="#FF7A1A" stroke="#FF7A1A" stroke-width="1.4"/><path d="M12 21c-1.8 0-3-1.2-3-2.9 0-1.9 1.6-2.9 2.4-4.4.9 1.4 3.6 2.4 3.6 4.6 0 1.6-1.3 2.7-3 2.7z" fill="#FCD417" stroke="none"/>',
   moon: '<path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a7.8 7.8 0 1 0 10 10z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  pen: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"/><path d="M14.5 6l3.5 3.5"/>',
   repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
   bulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
   snow: '<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/><path d="M9 3.5l3 2 3-2M9 20.5l3-2 3 2"/>',

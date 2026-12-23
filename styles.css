@@ -1222,3 +1222,58 @@ h1, h2, b, .q { font-weight: 800; }
 .fb-ai.small { font-size: 15px; line-height: 1.4; margin: 3px 0 5px; }
 .wr-src .ptext, .wr-task { white-space: pre-line; }
 .situ, .opt span, .core-row b { overflow-wrap: anywhere; }
+.lsn-foot .know { display: block; width: 100%; margin: 4px auto -6px; color: var(--muted); }
+
+/* find a topic or a word; dictation */
+.today-btns { display: flex; gap: 10px; }
+.today-btns > .secondary:first-child { flex: 1; min-width: 0; }
+.today-btns .find-btn { flex: 0 0 52px; width: 52px; padding-left: 0; padding-right: 0; display: inline-flex; align-items: center; justify-content: center; }
+.find-q { width: 100%; font-size: 17px; border: 2px solid var(--line); border-radius: 14px; padding: 11px 14px; background: var(--card2); color: inherit; outline: none; margin-bottom: 12px; position: sticky; top: 0; z-index: 1; }
+.find-q:focus { border-color: var(--accent); }
+.find-w { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
+.find-go { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 10px 0; color: inherit; font: inherit; display: block; overflow-wrap: anywhere; }
+.find-go b, .find-go span, .find-go small { display: block; }
+.find-go span { font-size: 15px; }
+.find-go small { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.find-none { padding: 24px 0; }
+.typed.dict { min-height: 84px; line-height: 1.45; }
+.node.k-dict .dot { background: var(--sun-soft); color: #b07d00; }
+
+/* the learner's own texts */
+.book.add-text { border-style: dashed; background: transparent; }
+.book.add-text .ic { width: 22px; height: 22px; color: var(--accent-text); }
+.book.add-text b { padding-right: 0; }
+.my-title { position: static; }
+.my-body { min-height: 190px; line-height: 1.45; margin-bottom: 12px; }
+.rd-del { color: var(--bad-t); margin-top: 10px; }
+.rc-tr { margin: 8px 0; }
+/* a topic opened from the search stops below the top bar */
+.unit { scroll-margin-top: 76px; }
+
+/* ---------- small rewards (fx.js) ---------- */
+#fxLayer { position: fixed; inset: 0; z-index: 2000; pointer-events: none; overflow: hidden; }
+#fxLayer i { position: absolute; font-style: normal; will-change: transform, opacity; }
+.fx-candy { width: 13px; height: 10px; border-radius: 4px; background: repeating-linear-gradient(60deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, #fff) 3px 6px); }
+.fx-candy::before, .fx-candy::after { content: ''; position: absolute; top: 0; width: 6px; height: 10px; background: var(--c); }
+.fx-candy::before { right: 100%; margin-right: -1px; clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%); }
+.fx-candy::after { left: 100%; margin-left: -1px; clip-path: polygon(100% 0, 0 50%, 100% 100%, 70% 50%); }
+.fx-glyph { color: var(--c); font-size: 17px; line-height: 1; }
+.fx-ring { width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--c); }
+.fx-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+/* a right pair turns green, jumps, then steps back */
+.pair.done { animation: pairWin .6s ease-out; }
+@keyframes pairWin {
+  0% { transform: scale(1); opacity: 1; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--ok-t); }
+  25% { transform: scale(1.09) rotate(-1.5deg); }
+  45% { transform: scale(.97) rotate(1deg); }
+  60% { transform: scale(1.02); opacity: 1; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--ok-t); }
+}
+.pair.on, .opt.on { animation: pickIn .22s ease-out; }
+@keyframes pickIn { 45% { transform: scale(1.035); } }
+.opt.right { animation: optWin .55s ease-out; }
+@keyframes optWin { 25% { transform: scale(1.05); } 50% { transform: scale(.985); } 75% { transform: scale(1.015); } }
+.opt.wrong { animation: shake .12s linear 3; }
+/* the built sentence runs like a wave */
+#ansLine.win .tile { animation: tileHop .5s ease-out calc(var(--k, 0) * 55ms); border-color: var(--ok); color: var(--ok-t); }
+@keyframes tileHop { 35% { transform: translateY(-11px) rotate(-3deg); } 65% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { .pair.done, .pair.on, .opt.on, .opt.right, .opt.wrong, #ansLine.win .tile { animation: none; } }

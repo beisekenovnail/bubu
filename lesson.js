@@ -1,13 +1,14 @@
 // Exercises: built from the course data, then played one by one in a full-screen view.
+import { wrappers } from './fx.js';
 import { EN_TWINS } from './course/en-marks.js';
-import { $, $$, esc, wrapWords, shuffle, pick, main, alts, tokens, check, show, speak, canSpeak, translit, today, LANGS, NOSPACE, sfx, preloadClips, toast, sayParts } from './util.js';
+import { $, $$, esc, wrapWords, shuffle, pick, main, alts, tokens, check, show, speak, canSpeak, translit, today, addDays, LANGS, NOSPACE, sfx, preloadClips, toast, sayParts } from './util.js';
 
-const fx = (kind) => S.getState().prefs.audio !== false && sfx(kind);
+const fx = (kind, n) => S.getState().prefs.audio !== false && sfx(kind, n);
 import { t } from './i18n.js';
 import * as S from './store.js';
 import { aiBox, errText, fmt } from './ai.js';
 import { emo, icon, bubu, cat, catFor, castFor, buddy, LOOKS, lookKeys, thinkBubu } from './art.js';
-import { lookupWord, loadGloss } from './course.js';
+import { lookupWord, loadGloss, dictPool } from './course.js';
 import { segment, wrongSfx, reason } from './kkgram.js';
 import KK_CLEAR from './kk-clear.js';
 
@@ -63,8 +64,11 @@ export function mcEx(course, item, dir, lesson, { badge = '', field = 'words' } 
 // Picture choice: "Which one is 'apple'?" — four pictures with the word in the language learned.
 export function picEx(course, item, lesson) {
   if (!item.pic) return null;
-  const withPic = (l) => l.words.filter((x) => x.pic && x.pic !== item.pic);
-  const wrong = distractors(item, { same: withPic(lesson), all: course.lessons.flatMap(withPic) });
+  // words of this lesson and unit first (a herb among vegetables, not among random things); every picture is different
+  const pics = new Set([item.pic]);
+  const fresh = (list) => shuffle(list).filter((x) => x.pic && !pics.has(x.pic) && !tooClose(item, x) && pics.add(x.pic));
+  const near = fresh([...lesson.words, ...(lesson.unit ? course.lessons.filter((l) => l.unit === lesson.unit).flatMap((l) => l.words) : [])]);
+  const wrong = distractors(item, { same: near, all: fresh(course.lessons.flatMap((l) => l.words)) });
   if (wrong.length < 3) return null;
   const opts = shuffle([item, ...wrong]);
   return {
@@ -327,7 +331,44 @@ function paraEx(course, x) {
   for (let k = 0; k < 5 && tiles.every((l, i) => l === x.lines[i]); k++) tiles = shuffle(x.lines);
   return { type: 'bank', order: true, para: true, uid: `para|${x.lines[0]}`, noRec: true, item: { t: x.lines.join(' '), n: '' }, q: t('qPara'), lines: x.lines, tiles, answer: x.lines.join(' '), alang: course.target, why: x.why };
 }
-// The only typed task of the app (Writing profile): the learner writes, Bubu corrects.
+// Dictation (Writing profile): hear a sentence, type it. Checked on the phone, word by word.
+const dictEx = (course, s) => ({ type: 'dict', uid: `dict|${main(s.t)}`, noRec: true, item: s, q: t('qDict'), say: s.t, answer: s.t, alang: course.target });
+function dictItems(course, lesson) {
+  const { own, other } = dictPool(course.native);
+  const total = !lesson.cap || lesson.cap > 15 ? 8 : lesson.cap > 10 ? 7 : 5;
+  // the sentences get longer from unit to unit
+  const lo = 5 + Math.min(3, Math.floor(lesson.step / 5));
+  const hi = 9 + Math.min(6, Math.floor(lesson.step / 2.5));
+  const fit = (x) => x.n1 >= lo && x.n1 <= hi;
+  const mine = other.filter((x) => x.unit === lesson.unit && fit(x));
+  const out = [...pick(own.filter(fit), Math.ceil(total * 0.4)), ...pick(mine, Math.floor(total * 0.3))];
+  out.push(...pick(other.filter((x) => fit(x) && !out.includes(x)), total - out.length));
+  return out.sort((a, b) => a.n1 - b.n1).map((s) => dictEx(course, s));
+}
+// Words are compared without capitals and punctuation; "sea-level" = "sea level", 5 = five, okay = OK.
+const DICT_SAME = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve', okay: 'ok' };
+const dictWords = (x) => (x.replace(/[’‘ʼ`´]/g, "'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) || []).map((w) => ({ w, k: DICT_SAME[w.toLowerCase()] || w.toLowerCase() }));
+export function dictCheck(given, expected) {
+  let best = null;
+  for (const e of alts(expected)) {
+    const A = dictWords(given);
+    const B = dictWords(e);
+    const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i].k === B[j].k ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = [];
+    let bad = 0;
+    let i = 0;
+    let j = 0;
+    while (i < A.length || j < B.length) {
+      if (i < A.length && j < B.length && A[i].k === B[j].k) out.push(esc(B[j++].w)), i++;
+      else if (i < A.length && (j >= B.length || L[i + 1][j] >= L[i][j + 1])) out.push(`<s>${esc(A[i++].w)}</s>`), bad++;
+      else out.push(`<mark>${esc(B[j++].w)}</mark>`), bad++;
+    }
+    if (!best || bad < best.bad) best = { ok: !bad, bad, html: out.join(' '), want: e };
+  }
+  return best;
+}
+// The other typed task (Writing profile): the learner writes, Bubu corrects.
 const writeEx = (course, x) => ({ type: 'write', uid: `wr|${x.q}|${x.src || x.model}`, noRec: true, item: { t: x.model, n: '' }, q: x.src ? t('qRewrite') : t('qWrite'), task: x.q, src: x.src, model: x.model, min: x.min || 4, tip: x.tip, alang: course.target });
 const situTasks = (course, l) => [...(l.picks || []).map((x) => pickEx(course, x)), ...(l.fix || []).map((x) => fixEx(course, x))].filter(Boolean);
 const senseTasks = (course, l) => (l.core ? l.core.items.map((x) => senseEx(course, l.core, x)).filter(Boolean) : []);
@@ -470,7 +511,7 @@ function listenItems(course, lesson) {
 // Unit review: the unit's words and sentences, with more typing and fewer hints.
 function reviewItems(course, lesson) {
   const U = siblings(course, lesson).filter((l) => !l.kind || l.kind === 'phr');
-  const W = U.flatMap((l) => l.words);
+  const W = U.flatMap((l) => l.words).filter((w) => !isKnown(course, w));
   const Sx = U.flatMap((l) => l.sents).filter((s) => nTok(course, s) >= 2);
   const pool = { words: W, sents: Sx };
   const out = [];
@@ -543,9 +584,11 @@ function unique(course, items) {
 export function lessonItems(course, lesson, opts = {}) {
   return unique(course, lessonItems0(course, lesson, opts));
 }
+const isKnown = (course, w) => !!S.getState().words[`${course.target}:${main(w.t)}`]?.k;
 function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   if (lesson.kind === 'phr') return phraseItems(course, lesson, repeat);
   if (lesson.kind === 'story') return storyItems(course, lesson);
+  if (lesson.kind === 'dict') return dictItems(course, lesson);
   if (lesson.kind === 'listen') return listenItems(course, lesson).slice(0, lesson.cap || 99);
   if (lesson.kind === 'review') {
     const list = reviewItems(course, lesson);
@@ -553,7 +596,8 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
     const W1 = lesson.field === 'writing' ? pick(siblings(course, lesson).flatMap((l) => l.write || []), 1).map((x) => writeEx(course, x)) : [];
     return [...list.slice(0, (lesson.cap || 99) - W1.length), ...W1];
   }
-  const W = lesson.words;
+  // words marked "I already know it" are not taught or asked again
+  const W = lesson.alpha ? lesson.words : lesson.words.filter((w) => !isKnown(course, w));
   const Sx = lesson.sents;
   if (lesson.alpha) {
     const out = [];
@@ -586,7 +630,7 @@ function lessonItems0(course, lesson, { repeat = false, strong = false } = {}) {
   const rs = recentSentence(course, lesson);
   if (rs) must.push(bankEx(course, rs, 'nt'));
   // a short session teaches part of the lesson's words; matching and review still use all of them
-  const PW = lesson.allWords || W;
+  const PW = (lesson.allWords || W).filter((w) => !isKnown(course, w));
   // matching: this session's words first, then words of the last lessons
   const rest = [pairsEx(course, [...W, ...recent, ...pick(PW.filter((w) => !W.includes(w)), 5)].slice(0, 5))];
   if (voice) pick(W.filter((w) => !fresh.includes(w)), 2).forEach((w) => rest.push(hearEx(course, w, lesson)));
@@ -659,7 +703,7 @@ function recentWords(course, lesson, n) {
   for (const l of recentLessons(course, lesson)) {
     for (const w of l.allWords || l.words) {
       const k = main(w.t);
-      if (seen.has(k) || !known[`${course.target}:${k}`]) continue;
+      if (seen.has(k) || !known[`${course.target}:${k}`] || known[`${course.target}:${k}`].k) continue;
       seen.add(k);
       out.push(w);
     }
@@ -690,7 +734,7 @@ export function practiceItems(course, { hard = null } = {}) {
   const st = S.getState();
   const pre = course.target + ':';
   const learned = Object.entries(st.words)
-    .filter(([k, v]) => k.startsWith(pre) && v.tr && !v.del)
+    .filter(([k, v]) => k.startsWith(pre) && v.tr && !v.del && !v.k)
     .map(([k, v]) => ({ key: k, t: k.slice(pre.length), n: v.tr, s: v.s, due: v.due, miss: v.miss || 0, raw: v }));
   if (!learned.length) return [];
   const withInfo = (w) => {
@@ -933,6 +977,11 @@ function renderEx(ex) {
     body = `${scene(`<div class="prompt">${sayBtn(ex.say, c.target)}<div><div class="sp-text">${ex.words.map((w, i) => `<span class="sw w" data-sw="${i}" data-w="${esc(w)}">${esc(w)}</span>`).join(' ')}</div><span class="tr">${esc(show(main(ex.item.n), nl(c, ex.item)))}</span></div></div>`, ex.say)}
       <div class="mic-zone"><button class="mic" data-l="mic" aria-label="${esc(t('tapSpeak'))}">${icon('mic')}<i class="mic-ring"></i></button><p class="mic-hint" id="micHint">${esc(t('tapSpeak'))}</p></div>
       <button class="link nospeak" data-l="nospeak">${esc(t('cantSpeak'))}</button>`;
+  } else if (ex.type === 'dict') {
+    body = `<div class="listen-row"><button class="say huge" data-say="${esc(main(ex.say))}" data-lang="${c.target}">${icon('speaker')}</button><button class="say slow" data-say="${esc(main(ex.say))}" data-lang="${c.target}" data-rate="0.6">${icon('turtle')}</button></div>
+      <textarea id="typed" class="typed dict" rows="3" maxlength="300" lang="en" placeholder="${esc(t('dictHere'))}" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <div class="wr-bar"><button class="link small" data-l="wrtip">${icon('bulb')} ${t('dictHint')}</button><span class="muted small">${esc(t('dictN', { n: dictWords(main(ex.answer)).length }))}</span></div>
+      <div class="wr-tip" id="wrTip" hidden>${esc(show(main(ex.item.n), nl(c, ex.item)))}</div><div id="wrOut"></div>`;
   } else if (ex.type === 'type') {
     body = `${scene(`<div class="prompt"><div>${hintable(ex.prompt.text, ex.prompt.lang, c)}</div></div>`, ex.prompt.text)}
       <textarea id="typed" class="typed" rows="2" lang="${LANGS[ex.alang].tts}" placeholder="${esc(t('typeHere'))}" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
@@ -953,7 +1002,7 @@ function paint() {
       ${run.kind === 'placement' ? `<button class="link small" data-l="skip">${t('dontKnow')}</button>` : ''}
     </div>
     <div class="lsn-body" id="lsnBody">${renderEx(ex)}</div>
-    <div class="lsn-foot" id="lsnFoot">${ex.type === 'teach' || ex.type === 'story' || ex.type === 'core' ? `<button class="primary wide" data-l="learned">${t('gotIt')}</button>` : `<button class="primary wide" data-l="check" disabled>${t('check')}</button>`}</div>`;
+    <div class="lsn-foot" id="lsnFoot">${ex.type === 'teach' || ex.type === 'story' || ex.type === 'core' ? `<button class="primary wide" data-l="learned">${t('gotIt')}</button>${ex.type === 'teach' && ex.items.length === 1 && !ex.alpha ? `<button class="link know" data-l="know">${t('knowIt')}</button>` : ''}` : `<button class="primary wide" data-l="check" disabled>${t('check')}</button>`}</div>`;
   run.pick = null;
   run.pairMiss = false;
   run.built = [];
@@ -961,7 +1010,7 @@ function paint() {
   run.sel = null;
   if (ex.say && ex.type !== 'bank') autoSay(ex.say);
   if (ex.listen || (ex.hear && ex.type === 'bank')) autoSay(ex.say);
-  if (ex.type === 'type') setTimeout(() => $('#typed')?.focus(), 50);
+  if (ex.type === 'type' || ex.type === 'dict') setTimeout(() => $('#typed')?.focus(), 50);
   if (ex.type === 'write') countWords(ex);
   // a long dialogue: show the reply options, the earlier lines stay one swipe up
   if (ex.type === 'talk') requestAnimationFrame(() => $('#lsnBody .opts')?.scrollIntoView({ block: 'end' }));
@@ -999,7 +1048,7 @@ function setReady(on) {
 function userAnswer(ex) {
   if (ex.type === 'mc' || ex.type === 'blank' || ex.type === 'talk') return run.pick;
   if (ex.type === 'bank') return run.built.map((i) => ex.tiles[i]).join(ex.spell || NOSPACE.has(ex.alang) ? '' : ' ');
-  if (ex.type === 'type') return $('#typed').value;
+  if (ex.type === 'type' || ex.type === 'dict') return $('#typed').value;
   return null;
 }
 
@@ -1008,6 +1057,13 @@ function grade() {
   let res;
   let shown = '';
   if (ex.type === 'write') return checkWriting(ex);
+  if (ex.type === 'dict') {
+    const d = dictCheck($('#typed').value, ex.answer);
+    document.activeElement?.blur?.();
+    $('#wrOut').innerHTML = `${d.ok ? '' : `<div class="wr-card fixed"><small>${t('dictDiff')}</small><div class="wr-diff">${d.html}</div></div>`}<div class="wr-card"><small>${t('dictWas')}</small><div class="wr-model">${sayBtn(d.want, 'en')}<div><span class="ptext">${wrapWords(d.want)}</span><div class="read">${esc(show(main(ex.item.n), nl(run.course, ex.item)))}</div></div></div></div>`;
+    finish(ex, { ok: d.ok }, '');
+    return setTimeout(() => $('#wrOut')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
+  }
   if (ex.type === 'bank' && ex.order) {
     res = { ok: run.built.length === ex.lines.length && run.built.every((ti, k) => ex.tiles[ti] === ex.lines[k]), why: ex.why };
     shown = ex.answer;
@@ -1246,7 +1302,7 @@ function finish(ex, res, shown) {
   fx(res.ok ? 'ok' : 'bad');
   if (ex.sayAfter && res.ok) autoSay(ex.sayAfter);
   const stop = run.onAnswer?.(ex, res.ok);
-  const msg = res.ok ? (res.note ? t('note_' + res.note) : pick([t('great'), t('correct'), t('nice'), t('wellDone')], 1)[0]) : ex.speed ? t('timeUp') : t('correctAnswer');
+  const msg = res.ok ? (res.note ? t('note_' + res.note) : pick([t('great'), t('correct'), t('nice'), t('wellDone')], 1)[0]) : ex.speed ? t('timeUp') : ex.type === 'dict' ? t('dictBad') : t('correctAnswer');
   const lang = ex.type === 'mc' || ex.type === 'talk' ? ex.options[ex.answer].lang : ex.alang || ex.lang || run.course.target;
   const want = res.want || shown;
   $('#lsnFoot').className = 'lsn-foot fb ' + (res.ok ? 'ok' : 'bad');
@@ -1288,6 +1344,13 @@ function celebrate(ok) {
     }
     return;
   }
+  // wrappers fly out of the right answer itself, a built sentence runs like a wave
+  const line = $('#ansLine');
+  if (line) {
+    $$('#ansLine .tile').forEach((x, k) => x.style.setProperty('--k', k));
+    line.classList.add('win');
+  }
+  if (!$('.pair')) wrappers($('.opt.right') || line || $('#typed') || $('.lsn-body .prompt'), 16);
   const bar = $('#lsnBar');
   const total = run.kind === 'placement' ? 0 : run.goal;
   if (bar && total) {
@@ -1556,6 +1619,17 @@ function onClick(e) {
     $('#typed').focus();
     return;
   }
+  if (act === 'know') {
+    // the learner knows this word: it is not asked in this session, in later lessons or in the review
+    const w = main(ex.items[0].t);
+    S.update((s) => (s.words[`${run.course.target}:${w}`] = { s: 6, due: addDays(today(), 365), tr: ex.items[0].n, at: Date.now(), miss: 0, k: 1 }));
+    const own = (x) => x.item && main(x.item.t) === w && x.type !== 'bank' && x.type !== 'speak';
+    const n = run.queue.length;
+    run.queue = run.queue.filter((x, i) => i <= run.i || !own(x));
+    run.goal = Math.max(1, run.goal - (n - run.queue.length) - 1);
+    fx('tap');
+    return next();
+  }
   if (act === 'learned') {
     fx('tap');
     run.correct++;
@@ -1631,8 +1705,10 @@ function onClick(e) {
     if (a.dataset.i === btn.dataset.i) {
       a.classList.add('done');
       btn.classList.add('done');
-      fx('match');
       run.matched.add(a.dataset.i);
+      fx('match', run.matched.size - 1); // each next pair sounds a step higher
+      wrappers(a, 12);
+      wrappers(btn, 12);
       if (run.matched.size === ex.items.length) {
         clearTimeout(run.speedTimer);
         setTimeout(() => finish(ex, { ok: ex.speed || !run.pairMiss }, ''), 250);

@@ -223,10 +223,11 @@ function voicePlan(lang) {
 export const voiceFor = (lang) => voicePlan(lang)?.voice;
 // ---------- recorded voices ----------
 // Kazakh and Russian words and sentences are read from recordings made by a neural voice
-// (Piper: Kazakh from ISSAI KazakhTTS, CC BY 4.0; Russian "Dmitri", CC0) with tools/tts.
+// (Piper: Kazakh from ISSAI KazakhTTS, CC BY 4.0; Russian "Dmitri", CC0; American English:
+// Kokoro-82M, Apache 2.0) with tools/tts.
 // A clip is named by a hash of its text, so the app finds it without a list. If a clip is
 // missing or cannot load (offline and not yet cached), the phone's own voice reads instead.
-export const RECORDED = new Set(['kk', 'ru']);
+export const RECORDED = new Set(['kk', 'ru', 'en']);
 // one word (tapped in a sentence) is read without its punctuation and capital letter
 export const sayNorm = (s) => {
   const x = main(s).normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -311,8 +312,10 @@ export const canSpeak = (lang) =>
 let sayId = 0;
 // Lesson clips are played a little slower than they were recorded (pitch kept), so a learner hears every sound.
 // Books keep their own speed button.
+// English was already recorded at a learner's speed, so it is not stretched.
 const WORD_RATE = 0.8;
 const SENT_RATE = 0.85;
+const clipRate = (text, lang, slow) => (lang === 'en' ? (slow ? 0.78 : 1) : slow ? 0.7 : /\s/.test(sayNorm(text)) ? SENT_RATE : WORD_RATE);
 export function speak(text, lang, rate = 1) {
   if (typeof window === 'undefined') return false;
   const id = ++sayId;
@@ -325,7 +328,7 @@ export function speak(text, lang, rate = 1) {
     .then((u) => {
       if (id !== sayId) return;
       p.src = u;
-      p.playbackRate = rate < 1 ? 0.7 : /\s/.test(sayNorm(text)) ? SENT_RATE : WORD_RATE;
+      p.playbackRate = clipRate(text, lang, rate < 1);
       return p.play();
     })
     .catch((e) => {
@@ -420,7 +423,7 @@ export function wrapWords(text) {
 
 // ---------- sound effects (made in the browser, no files) ----------
 let actx = null;
-export function sfx(kind) {
+export function sfx(kind, step = 0) {
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
@@ -429,7 +432,7 @@ export function sfx(kind) {
       bad: [[220, 0, 0.18], [185, 0.12, 0.26]], // two low notes going down
       tap: [[1200, 0, 0.04]],
       done: [[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]], // C E G C
-      match: [[988, 0, 0.08]],
+      match: [[784 * 2 ** ([0, 2, 4, 7, 9, 12][Math.min(step, 5)] / 12), 0, 0.09], [1568 * 2 ** ([0, 2, 4, 7, 9, 12][Math.min(step, 5)] / 12), 0.06, 0.14]],
     }[kind];
     if (!notes) return;
     const now = actx.currentTime;
@@ -447,5 +450,6 @@ export function sfx(kind) {
       o.stop(now + at + len + 0.05);
     }
     if (kind === 'bad') navigator.vibrate?.(60);
+    if (kind === 'match') navigator.vibrate?.(15);
   } catch {}
 }

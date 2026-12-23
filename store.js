@@ -204,11 +204,12 @@ export async function signOut() {
 //   mist:    { id: { q, a, lang, at, ok } }                     newest wins (sentences to practise again)
 //   saved:   { id: { text, tr, lang, to, at, del } }            newest wins (words saved while reading)
 //   read:    { bookId: at }                                     max
+//   mine:    { id: { title, lang, to, s, at, del } }            newest wins (texts the learner added to read; private)
 //   resets:  { 'en>kk': { at, unit, until, undone, undo: { done, words } } }   newest wins
 //            "start again from this unit": the lessons and words it took away stay away on every
 //            phone (entries not newer than the reset are dropped when merging); undo puts them back
 // }
-const blank = () => ({ prefs: {}, courses: {}, days: {}, frozen: {}, earned: 0, done: {}, words: {}, mist: {}, saved: {}, read: {}, resets: {} });
+const blank = () => ({ prefs: {}, courses: {}, days: {}, frozen: {}, earned: 0, done: {}, words: {}, mist: {}, saved: {}, read: {}, mine: {}, resets: {} });
 let state = blank();
 let rev = 0; // bumps on every local change
 const stateKey = () => `${P}state_${user?.id}`;
@@ -246,6 +247,7 @@ export function merge(a, b) {
     mist: mergeMap(a.mist, b.mist, newer),
     saved: mergeMap(a.saved, b.saved, newer),
     read: mergeMap(a.read, b.read, Math.max),
+    mine: mergeMap(a.mine, b.mine, newer),
     resets: mergeMap(a.resets, b.resets, newer),
   });
 }

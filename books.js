@@ -7,10 +7,14 @@
 
 import KK from './books-kk.js';
 import RU from './books-ru.js';
+import ECO from './books-eco.js';
+import EDU from './books-edu.js';
 
 export const BOOKS = [
   ...KK,
   ...RU,
+  ...ECO,
+  ...EDU,
   {
     id: 'es-madrid', lang: 'es', to: ['en'], level: 'A1', title: 'Un día en Madrid', sub: 'A day in Madrid', author: 'Bubu',
     s: [

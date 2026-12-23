@@ -10,24 +10,71 @@ import { aiBox } from './ai.js';
 const subOf = (b, lang) => (Array.isArray(b.sub) ? b.sub[Math.max(0, b.to.indexOf(lang))] : b.sub);
 const trLang = (b, native) => (b.to.includes(native) ? native : b.to.includes('en') ? 'en' : b.to[0]);
 
+// ---------- the learner's own texts ----------
+// Pasted in the app and kept only in the learner's account (never in the app's public files).
+export const MINE_MAX = 30000; // letters in one text
+const cutSent = (x) => {
+  // "et al." and "Fig. 2" do not end a sentence
+  const parts = x.split(/(?<=[.!?…]["”’)]?)\s+(?=["“(]?[\p{Lu}\d])/u);
+  const out = [];
+  for (const y of parts) {
+    if (out.length && /(?:\b(?:al|Fig|Figs|Eq|vs|e\.g|i\.e|cf|Dr|Mr|Ms|Mrs|St|No|approx|ca)\.|\b[A-Z]\.)$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + y;
+    else out.push(y);
+  }
+  return out;
+};
+// "English || translation" on a line, or plain text (cut into sentences; the AI translates on a tap)
+export function parseMine(text) {
+  const s = [];
+  for (const line of String(text).replace(/\r/g, '').split('\n')) {
+    const x = line.trim();
+    if (!x || x === '¶') {
+      if (s.length && s[s.length - 1] !== '¶') s.push('¶');
+      continue;
+    }
+    const m = x.split(/\s*\|\|\s*|\t+/);
+    if (m.length > 1 && m[0]) s.push([m[0].trim(), m.slice(1).join(' ').trim()]);
+    else {
+      s.push(...cutSent(x).map((y) => [y.trim(), '']));
+      s.push('¶');
+    }
+  }
+  while (s[s.length - 1] === '¶') s.pop();
+  return s;
+}
+const mineBook = (id, m) => ({ id, lang: m.lang, to: [m.to], mine: true, level: '', title: m.title, sub: [t('onlyYou')], author: '', s: m.s, gloss: {} });
+const mineList = (target) => Object.entries(S.getState().mine || {}).filter(([, m]) => !m.del && m.lang === target).sort((a, b) => b[1].at - a[1].at).map(([id, m]) => mineBook(id, m));
+export function saveMine(title, text, lang, to) {
+  const s = parseMine(text);
+  if (!s.length) return '';
+  const id = 'my-' + Date.now().toString(36);
+  S.update((st) => (st.mine = { ...(st.mine || {}), [id]: { title: title.trim() || s[0][0].slice(0, 60), lang, to, s, at: Date.now() } }));
+  return id;
+}
+
 export function libraryHTML(target, native) {
   const st = S.getState();
-  const order = [target, ...['kk', 'ru', 'es', 'en'].filter((l) => l !== target)];
-  return order
-    .map((lang) => {
-      const list = BOOKS.filter((b) => b.lang === lang);
-      if (!list.length) return '';
-      return `<div class="sec-title">${LANGS[lang].flag} ${esc(t('booksIn', { lang: t('lang_' + lang) }))}</div>
-      <div class="books">${list
-        .map(
-          (b) => `<button class="book" data-book="${b.id}">
-            <span class="lvl">${b.level}</span>
+  const card = (b) => `<button class="book" data-book="${b.id}">
+            ${b.level ? `<span class="lvl">${b.level}</span>` : ''}
             <b>${esc(b.title)}</b>
             <span class="muted small">${esc(subOf(b, trLang(b, native)))}</span>
             <span class="muted tiny bk-author">${esc(b.author)}</span>
             <span class="bk-foot"><span class="bk-flags">${b.to.map((l) => LANGS[l].flag).join('')}</span>${st.read[b.id] ? `<span class="bk-done">${icon('check')}</span>` : ''}</span>
-          </button>`,
-        )
+          </button>`;
+  // articles for the learner's own subject (only in the language they are translated to), then the learner's own texts
+  const own = target === 'en' ? ['eco', 'edu'].map((k) => [k, BOOKS.filter((b) => b.own === k && b.to.includes(native))]).filter(([, l]) => l.length) : [];
+  const first = own.map(([k, l]) => `<div class="sec-title">${esc(t('books_' + k))}</div><div class="books">${l.map(card).join('')}</div>`).join('');
+  const mine = `<div class="sec-title">${esc(t('myTexts'))}</div><div class="books">${mineList(target).map(card).join('')}<button class="book add-text" data-act="addtext">${icon('pen')}<b>${esc(t('addText'))}</b><span class="muted small">${esc(t('addTextSub'))}</span></button></div>`;
+  return first + mine + libraryRest(target, native, card);
+}
+function libraryRest(target, native, card) {
+  const order = [target, ...['kk', 'ru', 'es', 'en'].filter((l) => l !== target)];
+  return order
+    .map((lang) => {
+      const list = BOOKS.filter((b) => b.lang === lang && !b.own);
+      if (!list.length) return '';
+      return `<div class="sec-title">${LANGS[lang].flag} ${esc(t('booksIn', { lang: t('lang_' + lang) }))}</div>
+      <div class="books">${list.map(card)
         .join('')}</div>`;
     })
     .join('');
@@ -42,7 +89,8 @@ function sentHTML(text, lang) {
 }
 
 export function openBook(id, native) {
-  const b = BOOKS.find((x) => x.id === id);
+  const my = S.getState().mine?.[id];
+  const b = my && !my.del ? mineBook(id, my) : BOOKS.find((x) => x.id === id);
   if (!b) return;
   R = { b, tr: trLang(b, native), native, parallel: false, sel: null, play: { on: false, i: savedPos(b.id), rate: Number(localStorage.getItem('la_book_rate')) || 1, run: 0 } };
   const el = document.createElement('div');
@@ -86,14 +134,14 @@ function paint() {
     </div>
     ${b.to.length > 1 ? `<div class="seg rd-seg">${b.to.map((l) => `<button class="${l === tr ? 'on' : ''}" data-r="tr" data-lang="${l}">${LANGS[l].flag} ${LANGS[l].self}</button>`).join('')}</div>` : ''}
     <div class="rd-text" lang="${LANGS[b.lang].tts}">
-      <div class="muted small rd-author">${esc(b.author)} · ${b.level}</div>
+      ${b.mine ? '' : `<div class="muted small rd-author">${esc(b.author)} · ${b.level}</div>`}
       ${paras
         .map(
           (p) =>
             `<p>${p
               .map(
                 ([k, s]) =>
-                  `<span class="sent" data-s="${k}">${sentHTML(s[0], b.lang)}</span>${R.parallel ? `<span class="par">${esc(s[ti])}</span>` : ' '}`,
+                  `<span class="sent" data-s="${k}">${sentHTML(s[0], b.lang)}</span>${R.parallel && s[ti] ? `<span class="par">${esc(s[ti])}</span>` : ' '}`,
               )
               .join('')}</p>`,
         )
@@ -101,6 +149,7 @@ function paint() {
       ${canSpeak(b.lang) ? '<div class="rd-pad"></div>' : ''}
       <button class="primary wide rd-done" data-r="done">${S.getState().read[b.id] ? '✓ ' + t('readAgain') : t('finishReading')}</button>
       <p class="muted small center">${t('readHelp')}</p>
+      ${b.mine ? `<button class="link wide rd-del" data-r="delmine">${t('delText')}</button>` : ''}
     </div>
     ${canSpeak(b.lang) ? playerHTML() : ''}
     <div class="rd-card" id="rdCard" hidden></div>
@@ -254,7 +303,7 @@ function openWord(el) {
     <div class="rc-word"><b>${esc(word)}</b>${tl ? ` <i>${esc(tl)}</i>` : ''}
       ${canSpeak(R.b.lang) ? `<button class="say" data-say="${esc(word)}">${icon('speaker')}</button>` : ''}</div>
     <div class="rc-gloss" id="rcGloss">${g ? esc(g) : ''}</div>
-    <div class="rc-sent"><span class="muted small">${LANGS[R.tr].flag}</span> ${esc(s[R.b.to.indexOf(R.tr) + 1])}</div>
+    ${s[R.b.to.indexOf(R.tr) + 1] ? `<div class="rc-sent"><span class="muted small">${LANGS[R.tr].flag}</span> ${esc(s[R.b.to.indexOf(R.tr) + 1])}</div>` : `<button class="mini rc-tr" data-r="trsent">${icon('spark')} ${t('trSent')}</button>`}
     <div class="rc-btns">
       <button class="mini" data-r="save">${saved ? '★ ' + t('saved') : '☆ ' + t('saveWord')}</button>
       ${canSpeak(R.b.lang) ? `<button class="mini" data-r="saysent">${icon('speaker')} ${t('sentence')}</button><button class="mini" data-r="pfrom">${ICO.play} ${t('playFromHere')}</button>` : ''}
@@ -284,7 +333,7 @@ function translateSelection() {
   const norm = (x) => x.replace(/\s+/g, ' ').trim();
   const hits = sentences().filter((s) => norm(text).includes(norm(s[0])) || norm(s[0]) === norm(text));
   const ti = R.b.to.indexOf(R.tr) + 1;
-  if (hits.length) return showCard(`<div class="rc-sel">${esc(text)}</div><div class="rc-sent">${LANGS[R.tr].flag} ${esc(hits.map((s) => s[ti]).join(' '))}</div>`);
+  if (hits.length && hits.every((s) => s[ti])) return showCard(`<div class="rc-sel">${esc(text)}</div><div class="rc-sent">${LANGS[R.tr].flag} ${esc(hits.map((s) => s[ti]).join(' '))}</div>`);
   showCard(`<div class="rc-sel">${esc(text)}</div><div id="rcAI"></div>`);
   aiBox($('#rcAI'), { action: 'sentence', text, from: R.b.lang, to: R.native, native: R.native });
 }
@@ -328,6 +377,16 @@ function onClick(e) {
     return;
   }
   if (a === 'sel') return translateSelection();
+  if (a === 'delmine') {
+    // the first tap asks, the second one deletes
+    if (!el.dataset.sure) return void ((el.dataset.sure = 1), (el.textContent = t('delSure')));
+    const id = R.b.id;
+    S.update((s) => (s.mine[id] = { title: '', lang: R.b.lang, to: R.b.to[0], s: [], at: Date.now(), del: 1 }));
+    const cb = R.onDone;
+    closeBook();
+    return cb?.(null);
+  }
+  if (a === 'trsent') return aiBox($('#rcAI'), { action: 'sentence', text: sentences()[R.cur.si][0], from: R.b.lang, to: R.native, native: R.native });
   if (a === 'saysent') return speak(sentences()[R.cur.si][0], R.b.lang);
   if (a === 'explain') {
     const s = sentences()[R.cur.si];

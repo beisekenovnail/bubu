@@ -7,7 +7,8 @@ import { buildCourse, nextLesson, isDone, unlocked, lessonKey, lastDone, withSes
 import { EN_FIELD_ICONS } from './course/en-index.js';
 import { emo, icon, bubu, cat, catFor, horse, yurt, fire, lookOfDay, lookKeys } from './art.js';
 import { play, lessonItems, practiceItems, placementQuestion } from './lesson.js';
-import { libraryHTML, openBook, onBookDone } from './reader.js';
+import { tapEffects } from './fx.js';
+import { libraryHTML, openBook, onBookDone, saveMine, MINE_MAX } from './reader.js';
 import { openTutor, fmt } from './ai.js';
 
 const app = $('#app');
@@ -347,7 +348,7 @@ function learnHTML() {
   const dueN = Object.entries(st.words).filter(([k, v]) => k.startsWith(c.target + ':') && v.tr && !v.del && v.due <= today()).length;
   const learnedN = Object.keys(st.words).filter((k) => k.startsWith(c.target + ':')).length;
   const last = lastDone(st, c);
-  const KIND_IC = { phr: 'bubble', story: 'book', listen: 'ears', review: 'trophy' };
+  const KIND_IC = { phr: 'bubble', story: 'book', listen: 'ears', dict: 'pen', review: 'trophy' };
   return `
   <section class="card today"><div class="today-bubu">${bubu('wave', '', lookOfDay(prefs().target, 3))}</div>
     <div class="today-row">
@@ -355,7 +356,8 @@ function learnHTML() {
       ${weekHTML()}
     </div>
     ${nx ? `<button class="primary wide go" data-act="lesson" data-id="${nx.id}"><span>${t('continue')}</span><small>${esc(t('unitN', { n: nu.n }))} · ${esc(nx.title)}</small></button>` : `<div class="center muted">${icon('trophy')} ${t('courseDone')}</div>`}
-    <button class="secondary" data-act="practice" ${learnedN ? '' : 'disabled'}>${icon('repeat')} ${t('practice')}${dueN ? ` · ${t('dueN', { n: dueN })}` : ''}</button>
+    <div class="today-btns"><button class="secondary" data-act="practice" ${learnedN ? '' : 'disabled'}>${icon('repeat')} ${t('practice')}${dueN ? ` · ${t('dueN', { n: dueN })}` : ''}</button>
+      <button class="secondary find-btn" data-act="find" aria-label="${esc(t('search'))}">${icon('search')}</button></div>
   </section>
   ${streakWarnHTML()}
   ${factHTML()}
@@ -665,10 +667,51 @@ function lessonSheet(id) {
   const open = unlocked(st, c, l);
   const d = isDone(st, c, l);
   sheet(`<div class="sheet-head"><div><small class="muted">${esc(t('unitN', { n: u.n }))} · ${esc(u.title)}</small><h2>${esc(l.title)}</h2></div><button class="icon-btn" data-close>✕</button></div>
-    ${l.kind ? `<div class="kind-info">${bubu(l.kind === 'review' ? 'cheer' : l.kind === 'listen' ? 'think' : 'point')}<p>${esc(t('kind_' + l.kind, { n: (l.sents.length || l.story?.length || 0) }))}</p></div>` : ''}
+    ${l.kind ? `<div class="kind-info">${bubu(l.kind === 'review' ? 'cheer' : l.kind === 'listen' || l.kind === 'dict' ? 'think' : 'point')}<p>${esc(t('kind_' + l.kind, { n: (l.sents.length || l.story?.length || 0) }))}</p></div>` : ''}
     <div class="chips-words">${l.words.map((w) => `<button class="wchip" data-say="${esc(main(w.t))}" data-lang="${c.target}"><b>${esc(show(main(w.t), c.target))}</b> ${esc(show(main(w.n), w.nl || c.native))}</button>`).join('')}</div>
     ${open ? `<button class="primary wide" data-act="start" data-id="${l.id}">${d ? icon('repeat') + ' ' + t('again') : t('start')}</button>` : `<p class="muted center">${icon('lock')} ${t('locked')}</p><button class="secondary" data-act="start" data-id="${l.id}" data-skip="1">${t('tryAnyway')}</button>`}
- ${l.alpha || l.kind === 'listen' || l.kind === 'review' ? '' : `<button class="secondary" data-act="roleplay" data-id="${l.id}">${icon('bubble')} ${t('roleplay')}</button>`}`);
+ ${l.alpha || l.kind === 'listen' || l.kind === 'dict' || l.kind === 'review' ? '' : `<button class="secondary" data-act="roleplay" data-id="${l.id}">${icon('bubble')} ${t('roleplay')}</button>`}`);
+}
+
+// Find a topic or a word: with an empty field it is the list of all topics.
+const plain = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+let findIx = null; // { key, words: [{ w, l, u, k, n }] } the words of the course, made ready for searching
+function findIndex(c) {
+  const key = `${c.key}|${c.fields || ''}|${c.parts || ''}`;
+  if (findIx?.key === key) return findIx.words;
+  const words = [];
+  const seen = new Set();
+  for (const u of c.units) for (const l of u.lessons) for (const w of l.words) {
+    const k = plain(main(w.t));
+    if (seen.has(k)) continue;
+    seen.add(k);
+    words.push({ w, l, u, k, n: plain(w.n).replace(/ (?=[\u4e00-\u9fff])/g, '') });
+  }
+  findIx = { key, words };
+  return words;
+}
+function findHTML(q) {
+  const c = course();
+  const st = S.getState();
+  q = plain(q);
+  const units = c.units.filter((u) => !q || plain(u.title).includes(q) || (q.length > 1 && plain(u.id) === q));
+  // exact words first, then words that begin with the text, then the rest
+  const rank = (x) => (x.k === q || x.n === q ? 0 : x.k.startsWith(q) ? 1 : x.n.startsWith(q) ? 2 : x.k.includes(q) ? 3 : 4);
+  const words = !q || (q.length < 2 && !/[\u4e00-\u9fff]/.test(q)) ? [] : findIndex(c).filter((x) => x.k.includes(q) || x.n.includes(q)).sort((a, b) => rank(a) - rank(b) || a.k.length - b.k.length).slice(0, 30);
+  const U = units.map((u) => `<button class="choice" data-act="findunit" data-u="${u.id}"><span class="ic">${emo(u.icon)}</span><span><b>${esc(u.title)}</b><small>${esc(u.field ? t('f_' + u.field) : t('unitN', { n: u.n }))} · ${u.lessons.filter((l) => isDone(st, c, l)).length}/${u.lessons.length}</small></span></button>`);
+  const W = words.map((x) => `<div class="find-w"><button class="say" data-say="${esc(main(x.w.t))}" data-lang="${c.target}" aria-label="${esc(main(x.w.t))}">${icon('speaker')}</button><button class="find-go" data-act="node" data-id="${x.l.id}"><b>${esc(show(main(x.w.t), c.target))}</b><span>${esc(show(main(x.w.n), x.w.nl || c.native))}</span><small>${esc(x.u.title)}</small></button></div>`);
+  if (!U.length && !W.length) return `<p class="muted center find-none">${t('searchNone')}</p>`;
+  return `${W.length ? `<div class="sec-title">${t('searchWords')}</div>${W.join('')}` : ''}${U.length ? `${q ? `<div class="sec-title">${t('searchTopics')}</div>` : ''}<div class="restart-list">${U.join('')}</div>` : ''}`;
+}
+function findSheet() {
+  const w = sheet(`<div class="sheet-head"><h2>${t('search')}</h2><button class="icon-btn" data-close>✕</button></div>
+    <input id="findQ" class="find-q" type="search" placeholder="${esc(t('searchPh'))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div id="findOut">${findHTML('')}</div>`, 'tall find-sheet');
+  let timer = 0;
+  $('#findQ').addEventListener('input', (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => w.isConnected && ($('#findOut').innerHTML = findHTML(e.target.value)), 120);
+  });
 }
 
 function tipsSheet(uid) {
@@ -816,7 +859,7 @@ function recordWords(c, log, practice) {
         const k = `${c.target}:${tt}`;
         const cur = s.words[k];
         const st = ok ? Math.min(6, (cur?.s || 0) + 1) : 1;
-        s.words[k] = { s: st, due: addDays(today(), ok ? INTERVALS[st] : 0), tr: it.n, at: Date.now(), miss: (cur?.miss || 0) + (ok ? 0 : 1) };
+        s.words[k] = { s: st, due: addDays(today(), ok ? INTERVALS[st] : 0), tr: it.n, at: Date.now(), miss: (cur?.miss || 0) + (ok ? 0 : 1), ...(cur?.k && ok ? { k: 1 } : {}) };
       }
       if (ex.type === 'bank') {
         const id = `${c.key}:${tt}`;
@@ -906,6 +949,28 @@ async function onAct(e) {
       else ui.openUnits.add(el.dataset.u);
       ui.keepScroll = true;
       return render();
+    case 'find':
+      return findSheet();
+    case 'addtext':
+      return void sheet(`<div class="sheet-head"><h2>${t('addText')}</h2><button class="icon-btn" data-close>✕</button></div>
+        <p class="muted small">${t('addTextHelp')}</p>
+        <input id="myTitle" class="find-q my-title" maxlength="80" placeholder="${esc(t('textTitle'))}" autocomplete="off">
+        <textarea id="myBody" class="typed my-body" rows="9" maxlength="${MINE_MAX}" placeholder="${esc(t('textHere'))}" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <button class="primary wide" data-act="savetext">${t('saveText')}</button>`, 'tall');
+    case 'savetext': {
+      const id = saveMine($('#myTitle').value, $('#myBody').value, prefs().target, prefs().native);
+      if (!id) return $('#myBody').focus();
+      closeSheet();
+      render();
+      return;
+    }
+    case 'findunit': {
+      closeSheet();
+      ui.openUnits.add(el.dataset.u);
+      ui.keepScroll = true;
+      render();
+      return requestAnimationFrame(() => $('#unit-' + el.dataset.u)?.scrollIntoView({ block: 'start' }));
+    }
     case 'native':
       S.setPrefs({ native: el.dataset.l });
       setLang(el.dataset.l);
@@ -1131,6 +1196,7 @@ async function onAct(e) {
   }
 }
 
+tapEffects();
 app.addEventListener('click', (e) => {
   const book = e.target.closest('[data-book]');
   if (book) {

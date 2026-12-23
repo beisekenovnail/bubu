@@ -1,0 +1,307 @@
+// course/en-verbs-2.js — the phrasal verbs that were still missing, part 2 (gp10–gp12) (talk)
+// Rows: words [en, ru, zh, emoji, note ru, note zh, rudeness, mark]; sents [en, ru, zh]; talk [A|B, en, ru, zh]
+const v = (en, ru, zh, pic, nr, nz) => [en, ru, zh, pic, nr, nz, 0, 'pv'];
+const f = (en, ru, zh, pic, nr, nz) => [en, ru, zh, pic, nr, nz, 0, 'set'];
+export const UNITS = [
+  {
+    id: 'gp10', field: 'talk', level: 'B2', icon: '🛋️',
+    title: { en: 'Everyday phrasal verbs', ru: 'Фразовые глаголы на каждый день', zh: '日常短语动词' },
+    tip: {
+      ru: '• Slack off и goof off — бездельничать, но slack off — работать хуже, goof off — валять дурака.\n• Cool off — остыть (и о злости), dress up — нарядиться, pig out — объесться.\n• Sell out — распродаться, bail out — выручить или бросить в последний момент, luck out — повезло (это хорошо!).\n• Fill up — заправить полный бак, fill out — заполнить анкету.',
+      zh: '• slack off 和 goof off 都是偷懒：slack off 指干活松懈，goof off 指瞎玩。\n• cool off 凉快下来（也指消气），dress up 打扮，pig out 大吃大喝。\n• sell out 卖光，bail out 救助或临时退出，luck out 走运（是好事！）。\n• fill up 加满油，fill out 填表。',
+    },
+    lessons: [
+      {
+        id: 'gp10l1', title: { en: 'Around town', ru: 'Дела в городе', zh: '日常办事' },
+        words: [
+          v('fill up', 'заправить полный бак; наполниться', '加满（油）；装满', '⛽', 'На заправке: Fill it up. Анкету — fill OUT.', '加油站：Fill it up。填表是 fill OUT。'),
+          v('stop by', 'заглянуть, зайти ненадолго', '顺便去一下', '🚪', 'То же: drop by, swing by. После — сразу место: stop by the office.', '同 drop by、swing by。后面直接跟地点：stop by the office。'),
+          v('throw out', 'выбросить; выгнать', '扔掉；赶出去', '🗑️', 'Throw out the milk; throw him out of the bar.', 'throw out the milk 扔牛奶；throw him out of the bar 把他赶出酒吧。'),
+          v('try out', 'испробовать, опробовать', '试用，试一试', '', 'Новую вещь или место. Одежду — try ON. Try out FOR a team — пройти отбор.', '试新东西；衣服是 try ON。try out FOR a team 参加选拔。'),
+          v('tie up', 'связать; занять (время, линию)', '捆住；占用', '', 'I\'m tied up — я занят. Tied up in traffic — застрял в пробке.', 'I\'m tied up 我正忙。tied up in traffic 堵在路上。'),
+          v('settle in', 'обжиться, освоиться', '安顿下来', '📦', 'На новом месте или работе. Settle down — остепениться.', '在新家、新工作适应下来。settle down 是安定、成家。'),
+        ],
+        sents: [
+          ['Fill up before we leave, gas is cheaper here.', 'Заправься до отъезда, тут бензин дешевле.', '出发 前 加满 油 ， 这里 的 油 便宜 。'],
+          ['Can you stop by the pharmacy on your way home?', 'Можешь по дороге домой заглянуть в аптеку?', '你 回家 路上 能 顺便 去 一下 药店 吗 ？'],
+          ['I threw out all the expired medicine.', 'Я выбросил все просроченные лекарства.', '我 把 过期 的 药 都 扔 了 。'],
+          ['We tried out the new Thai place downtown.', 'Мы опробовали новый тайский ресторан в центре.', '我们 试 了 市中心 新开 的 泰国 餐厅 。'],
+          ['Sorry, I was tied up in a meeting all morning.', 'Извини, я всё утро был занят на совещании.', '抱歉 ， 我 一 上午 都 在 开会 。'],
+          ['It took us a month to settle in.', 'Нам понадобился месяц, чтобы обжиться.', '我们 花 了 一 个 月 才 安顿 下来 。'],
+        ],
+        talk: [
+          ['A', 'Have you settled in yet?', 'Вы уже обжились?', '你们 安顿 好 了 吗 ？'],
+          ['B', 'Almost. Stop by any time.', 'Почти. Заходи когда угодно.', '差不多 了 。 随时 来 坐坐 。'],
+          ['A', 'I\'m outside with a cake.|I am outside with a cake.', 'Я у двери с тортом.', '我 就 在 门外 ， 带 着 蛋糕 。'],
+          ['B', 'Now I\'m tied up. Leave the cake.|Now I am tied up. Leave the cake.', 'Сейчас я занят. Торт оставь.', '现在 我 正忙 。 蛋糕 留下 。'],
+        ],
+        pick: [
+          ['На заправке вы просите полный бак.', '在加油站，你要加满。', 'Fill it up, please.', ['Fill it out, please.', 'Tie it up, please.'], 'Полный бак — fill up. Анкета — fill out.', '加满是 fill up，填表是 fill out。'],
+          ['Вам звонят, но вы на совещании и заняты.', '有人来电，你正在开会很忙。', "I'm tied up right now.", ["I'm thrown out right now.", "I'm filled up right now."], 'Занят — tied up.', '正忙：tied up。'],
+        ],
+        fix: [['We threw up the broken chair because nobody wanted it.', 'up', 'out', 'Выбросить — throw OUT. Throw up — вырвать.', '扔掉是 throw OUT；throw up 是呕吐。']],
+      },
+      {
+        id: 'gp10l2', title: { en: 'Work less, live more', ru: 'Поменьше работать', zh: '放松一下' },
+        words: [
+          v('slack off', 'работать спустя рукава', '（工作）松懈，偷懒', '🦥', 'Стараться меньше, чем раньше. Лентяй — slacker.', '不如以前努力。偷懒的人叫 slacker。'),
+          v('goof off', 'валять дурака', '瞎混，不干正事', '🤪', 'Играть вместо дела. По-доброму, часто о детях.', '该做事时玩闹，语气不重，常说孩子。'),
+          v('pig out', 'объесться', '大吃大喝', '🐷', 'Pig out ON pizza. Разговорное.', 'pig out ON pizza。口语。'),
+          v('dress up', 'нарядиться; переодеться (в костюм)', '盛装打扮；装扮成', '👗', 'Dress up AS a witch — нарядиться ведьмой.', 'dress up AS a witch：扮成女巫。'),
+          v('cool off', 'остыть, освежиться; успокоиться', '凉快下来；消气', '🏊', 'В бассейне или после ссоры. Cool down — почти то же.', '在泳池里，或吵架后。cool down 意思差不多。'),
+          v('break even', 'выйти в ноль', '不赚不赔', '⚖️', 'Без прибыли и убытка.', '没有盈利也没有亏损。'),
+        ],
+        sents: [
+          ['He slacked off after the midterm.', 'После промежуточного экзамена он расслабился.', '期中 考试 后 他 就 松懈 了 。'],
+          ['Stop goofing off and finish your homework.', 'Хватит валять дурака, доделай уроки.', '别 瞎 玩 了 ， 把 作业 做完 。'],
+          ['We pigged out on tacos last night.', 'Вчера вечером мы объелись тако.', '昨晚 我们 吃 了 一 大 堆 塔可 。'],
+          ['You don\'t have to dress up for this dinner.|You do not have to dress up for this dinner.', 'На этот ужин наряжаться не нужно.', '这 顿 晚饭 不用 盛装 打扮 。'],
+          ['The kids cooled off in the river.', 'Дети освежились в реке.', '孩子 们 在 河 里 凉快 了 一下 。'],
+          ['The café finally broke even in its second year.', 'На второй год кафе наконец вышло в ноль.', '咖啡馆 第二 年 终于 不 赔 不 赚 了 。'],
+        ],
+        talk: [
+          ['A', 'Are you goofing off again?', 'Опять валяешь дурака?', '你 又 在 瞎 混 吗 ？'],
+          ['B', 'No, I\'m cooling off.|No, I am cooling off.', 'Нет, остываю.', '没有 ， 我 在 凉快 凉快 。'],
+          ['A', 'In front of the open fridge?', 'Перед открытым холодильником?', '在 开着 的 冰箱 前面 ？'],
+          ['B', 'And pigging out a little.', 'И немножко объедаюсь.', '顺便 吃 点 东西 。'],
+        ],
+        pick: [
+          ['Команда заработала ровно столько, сколько потратила.', '球队赚的钱和花的钱一样多。', 'They broke even.', ['They slacked off.', 'They cooled off.'], 'Выйти в ноль — break even.', '不赚不赔：break even。'],
+          ['Друзья поругались, и вы советуете подождать, пока остынут.', '朋友吵架了，你建议先冷静一下。', 'Give them time to cool off.', ['Give them time to pig out.', 'Give them time to dress up.'], 'Успокоиться — cool off.', '消气：cool off。'],
+        ],
+        fix: [['He dressed out as a parrot for Halloween.', 'out', 'up', 'Нарядиться — dress UP.', '装扮是 dress UP。']],
+      },
+      {
+        id: 'gp10l3', title: { en: 'Luck and risk', ru: 'Удача и риск', zh: '运气与风险' },
+        words: [
+          v('sell out', 'распродаться; продаться', '售罄；出卖原则', '🎟️', 'Tickets sold out. О человеке — изменить принципам ради денег.', 'Tickets sold out 票卖光了。说人是为钱放弃原则。'),
+          v('bail out', 'выручить (деньгами); слиться', '出手救助；临阵退出', '🪂', 'Bail someone out; но bail (on us) — бросить в последний момент.', 'bail someone out 救人；bail (on us) 是临时放鸽子。'),
+          v('rush into', 'делать сгоряча', '仓促做（决定）', '', 'Rush into marriage / a decision — не обдумав.', 'rush into marriage / a decision：没想清楚就做。'),
+          v('lose out on', 'упустить (выгоду)', '错失（好处）', '', 'Lose out on a great deal. Miss out on — упустить радость.', 'lose out on a great deal。miss out on 多指错过乐趣。'),
+          v('luck out', 'повезти', '走运', '🍀', 'Это удача, а не неудача: We lucked out!', '是走运，不是倒霉：We lucked out!'),
+          f('wing it', 'импровизировать, без подготовки', '临场发挥', '🪽', 'I didn\'t prepare, I\'ll just wing it.', '没准备，临时发挥：I\'ll just wing it。'),
+        ],
+        sents: [
+          ['The concert sold out in ten minutes.', 'Билеты на концерт раскупили за десять минут.', '演唱会 的 票 十分钟 就 卖光 了 。'],
+          ['His brother bailed him out when the business failed.', 'Когда бизнес прогорел, его выручил брат.', '生意 失败 时 ， 他 哥哥 出手 救 了 他 。'],
+          ["Don't rush into buying a house.|Do not rush into buying a house.", 'Не покупай дом сгоряча.', '别 仓促 买 房 。'],
+          ['Workers without contracts lose out on sick pay.', 'Работники без договора теряют оплату больничных.', '没有 合同 的 工人 拿 不到 病假 工资 。'],
+          ['We lucked out with the weather.', 'С погодой нам повезло.', '天气 真 帮忙 ， 我们 走运 了 。'],
+          ['I lost my notes, so I had to wing it.', 'Я потерял записи, пришлось импровизировать.', '我 把 笔记 弄 丢 了 ， 只好 临场 发挥 。'],
+        ],
+        talk: [
+          ['A', 'Did you prepare your speech?', 'Ты подготовил речь?', '你 准备 演讲 了 吗 ？'],
+          ['B', 'No, I\'m going to wing it.|No, I am going to wing it.', 'Нет, буду импровизировать.', '没有 ， 我 打算 临场 发挥 。'],
+          ['A', 'It\'s your wedding!|It is your wedding!', 'Это же твоя свадьба!', '这 可是 你 的 婚礼 ！'],
+          ['B', 'She lucked out, didn\'t she?|She lucked out, did she not?', 'Повезло ей, правда?', '她 真 走运 ， 对 吧 ？'],
+        ],
+        grammar: [["Let's not rush into ___ a contract.", 'signing', ['sign', 'to sign'], 'После into — -ing.', 'into 后面用 -ing。']],
+        pick: [
+          ['Вы пришли за билетами, а их уже нет.', '你来买票，可票已经没了。', 'The show is sold out.', ['The show is bailed out.', 'The show lucked out.'], 'Всё распродано — sold out.', '售罄：sold out。'],
+          ['Последнее место на парковке у входа оказалось свободным.', '门口最后一个车位正好空着。', 'We lucked out!', ['We lost out!', 'We bailed out!'], 'Повезло — luck out.', '走运：luck out。'],
+        ],
+        fix: [['They rushed onto marriage after two weeks.', 'onto', 'into', 'Сделать сгоряча — rush INTO.', '仓促决定是 rush INTO。']],
+      },
+    ],
+  },
+  {
+    id: 'gp11', field: 'talk', level: 'C1', icon: '📊',
+    title: { en: 'Phrasal verbs for study and work', ru: 'Фразовые глаголы для учёбы и работы', zh: '学习和工作用的短语动词' },
+    tip: {
+      ru: '• Эти глаголы годятся и для статьи, и для совещания: stem from, draw on, build up, factor in, set apart, taper off.\n• Stem from — происходить от (причина стоит после from): The delay stems from bad planning.\n• Draw on — опираться на (опыт, данные), act on — действовать на основе.\n• Play down — преуменьшать, cover up — скрывать, ward off — отгонять (болезнь, беду).',
+      zh: '• 这些短语写论文、开会都能用：stem from、draw on、build up、factor in、set apart、taper off。\n• stem from 源于（原因在 from 后面）：The delay stems from bad planning。\n• draw on 借助（经验、数据），act on 根据……行动。\n• play down 淡化，cover up 掩盖，ward off 挡住（疾病、灾祸）。',
+    },
+    lessons: [
+      {
+        id: 'gp11l1', title: { en: 'Causes and evidence', ru: 'Причины и данные', zh: '原因与依据' },
+        words: [
+          v('stem from', 'проистекать из', '源于', '🌱', 'Следствие stems from причина. В Continuous не ставят.', '结果 stems from 原因。不用进行时。'),
+          v('factor in', 'учесть, заложить в расчёт', '把……考虑进去', '🧮', 'Factor in travel time. Одним словом — account for.', 'factor in travel time 算上路上时间。近义 account for。'),
+          v('draw on', 'опираться на (опыт, источники)', '借助，利用', '', 'This study draws on interviews. Прошедшее — drew on.', 'This study draws on interviews。过去式 drew on。'),
+          v('act on', 'действовать по (совету, данным)', '按……行动', '', 'Act on advice, act on a tip — сделать, а не только выслушать.', 'act on advice：照建议去做，而不只是听听。'),
+          v('build up', 'накапливаться, наращивать', '积累，逐渐增加', '🧱', 'Осадок, давление, доверие. Существительное: a buildup of salt.', '沉积物、压力、信任。名词：a buildup of salt。'),
+          v('sum up', 'подвести итог', '总结', '', 'To sum up, … — в конце речи. Письменно — in summary.', 'To sum up, … 用在发言结尾；书面用 in summary。'),
+        ],
+        sents: [
+          ['Most of the errors stem from old maps.', 'Большинство ошибок идёт от старых карт.', '大多数 错误 源于 旧 地图 。'],
+          ['Did you factor in the cost of repairs?', 'Ты учёл стоимость ремонта?', '你 把 维修 费用 算 进去 了 吗 ？'],
+          ['The report draws on forty years of records.', 'Отчёт опирается на записи за сорок лет.', '这 份 报告 利用 了 四十 年 的 记录 。'],
+          ['The city failed to act on the warning.', 'Город не принял мер после предупреждения.', '市政府 没有 根据 警告 采取 行动 。'],
+          ['Sediment builds up behind the dam.', 'За плотиной накапливаются наносы.', '泥沙 在 大坝 后面 不断 堆积 。'],
+          ['Let me sum up the main points.', 'Позвольте подвести итог.', '让 我 总结 一下 要点 。'],
+        ],
+        talk: [
+          ['A', 'To sum up, the plan is late.', 'Итак, мы отстаём от плана.', '总之 ， 计划 晚 了 。'],
+          ['B', 'What does the delay stem from?', 'Из-за чего задержка?', '延误 的 原因 是 什么 ？'],
+          ['A', 'We didn\'t factor in the holidays.|We did not factor in the holidays.', 'Мы не учли праздники.', '我们 没 把 假期 算 进去 。'],
+          ['B', 'You planned it on a holiday.', 'Вы составляли его в праздник.', '你们 就是 在 假期 里 定 的 计划 。'],
+        ],
+        pick: [
+          ['В статье: «Различия вызваны разной методикой».', '论文：“差异源于方法不同。”', 'The differences stem from the methods.', ['The differences act on the methods.', 'The differences sum up the methods.'], 'Проистекать из — stem from.', '源于：stem from。'],
+          ['Вы просите добавить в расчёт время на дорогу.', '你请人把路上的时间也算进去。', 'Factor in the travel time.', ['Draw on the travel time.', 'Act on the travel time.'], 'Учесть — factor in.', '考虑进去：factor in。'],
+        ],
+        fix: [['His fear stems of a childhood accident.', 'of', 'from', 'Проистекать из — stem FROM.', '源于是 stem FROM。']],
+      },
+      {
+        id: 'gp11l2', title: { en: 'Making the plan', ru: 'Составить план', zh: '制定计划' },
+        words: [
+          v('map out', 'подробно спланировать', '详细规划', '🗺️', 'Маршрут, карьеру, главу диссертации.', '路线、职业、论文章节。'),
+          v('weed out', 'отсеять (плохое)', '剔除（不好的）', '🌿', 'Как сорняки: weed out bad data. Weed — сорняк.', '像拔草一样：weed out bad data。weed 是杂草。'),
+          v('tap into', 'использовать, подключиться к', '利用，开发（资源）', '🚰', 'Запас, талант, рынок: tap into new funding.', '储备、才能、市场：tap into new funding。'),
+          v('write up', 'оформить письменно', '整理成文', '✍️', 'Write up the results — превратить записи в текст. Get written up — получить выговор.', 'write up the results：把笔记写成正式文字。get written up 是被记过。'),
+          v('set apart', 'выделять среди других', '使……与众不同', '', 'What sets her apart is… — её отличает…', 'What sets her apart is… 她与众不同之处是……'),
+          v('taper off', 'постепенно сойти на нет', '逐渐减少', '📉', 'Дождь, интерес, боль. Плавно, не резко.', '雨、兴趣、疼痛；慢慢减弱。'),
+        ],
+        sents: [
+          ['We mapped out the whole trip on a napkin.', 'Мы расписали всю поездку на салфетке.', '我们 在 餐巾纸 上 规划 了 整个 旅程 。'],
+          ['The first test weeds out weak applicants.', 'Первый тест отсеивает слабых кандидатов.', '第一 轮 测试 会 淘汰 较弱 的 申请人 。'],
+          ['The museum tapped into local talent.', 'Музей привлёк местные таланты.', '博物馆 利用 了 当地 的 人才 。'],
+          ['She is writing up her field notes.', 'Она оформляет свои полевые записи.', '她 正在 整理 田野 笔记 。'],
+          ['His patience sets him apart from other coaches.', 'От других тренеров его отличает терпение.', '他 的 耐心 使 他 有别于 其他 教练 。'],
+          ['Sales tapered off after the holidays.', 'После праздников продажи постепенно упали.', '假期 过后 销量 逐渐 下降 。'],
+        ],
+        talk: [
+          ['A', 'What sets your study apart?', 'Чем выделяется ваше исследование?', '你 的 研究 有 什么 特别 之 处 ？'],
+          ['B', 'We weeded out all the bad data.', 'Мы отсеяли все плохие данные.', '我们 剔除 了 所有 不好 的 数据 。'],
+          ['A', 'And how much was left?', 'И сколько осталось?', '还 剩 多少 ？'],
+          ['B', 'I\'m writing it up on one page.|I am writing it up on one page.', 'Я оформляю их на одной странице.', '我 正在 写 ， 一 页 纸 就 够 了 。'],
+        ],
+        pick: [
+          ['К вечеру дождь постепенно закончится.', '傍晚雨会慢慢停。', 'The rain will taper off.', ['The rain will tap into.', 'The rain will set apart.'], 'Сойти на нет — taper off.', '逐渐停：taper off。'],
+          ['Опыты закончены, пора превратить записи в статью.', '实验做完了，该把笔记写成文章。', "It's time to write it up.", ["It's time to weed it out.", "It's time to taper it off."], 'Оформить письменно — write up.', '整理成文：write up。'],
+        ],
+        fix: [['The program taps onto a huge network of volunteers.', 'onto', 'into', 'Использовать ресурс — tap INTO.', '利用资源是 tap INTO。']],
+      },
+      {
+        id: 'gp11l3', title: { en: 'Problems at work', ru: 'Проблемы на работе', zh: '工作中的问题' },
+        words: [
+          v('ward off', 'отогнать, предотвратить', '避开，防止', '🧄', 'Болезнь, комаров, зло. То, что приближается.', '疾病、蚊子、灾祸：把正在靠近的挡住。'),
+          v('play down', 'преуменьшать значение', '淡化，轻描淡写', '', 'Play down the risk — «ничего страшного». Наоборот — play up.', 'play down the risk 说风险没什么。反义 play up。'),
+          v('cover up', 'скрыть, замять; прикрыть', '掩盖；遮住', '🫣', 'Ошибку, преступление. Существительное: a cover-up.', '错误、罪行。名词：a cover-up。'),
+          v('slip up', 'допустить промах', '出差错，疏忽', '🍌', 'Небольшая ошибка по невнимательности. Slip — поскользнуться.', '不小心犯小错。slip 是滑倒。'),
+          v('branch out', 'расширить дело, заняться новым', '拓展（新领域）', '🌳', 'Branch out INTO furniture. Как ветки дерева.', 'branch out INTO furniture。像树枝伸开。'),
+          v('trade off', 'жертвовать одним ради другого', '权衡，以……换取', '⚖️', 'Trade off speed against quality. Существительное a trade-off встречается чаще.', 'trade off speed against quality。名词 a trade-off 更常见。'),
+        ],
+        sents: [
+          ['Some people eat garlic to ward off colds.', 'Некоторые едят чеснок, чтобы отогнать простуду.', '有些 人 吃 大蒜 来 预防 感冒 。'],
+          ['Officials played down the danger of the leak.', 'Чиновники преуменьшали опасность утечки.', '官员 们 淡化 了 泄漏 的 危险 。'],
+          ['He tried to cover up his mistake.', 'Он пытался скрыть свою ошибку.', '他 试图 掩盖 自己 的 错误 。'],
+          ['I slipped up and sent the file to everyone.', 'Я оплошал и отправил файл всем.', '我 一 疏忽 ， 把 文件 发给 了 所有人 。'],
+          ['The bakery branched out into wedding cakes.', 'Пекарня занялась ещё и свадебными тортами.', '面包店 把 业务 拓展 到 了 婚礼 蛋糕 。'],
+          ['You have to trade off cost against safety.', 'Приходится выбирать между ценой и безопасностью.', '你 得 在 成本 和 安全 之间 权衡 。'],
+        ],
+        talk: [
+          ['A', 'I slipped up at work today.', 'Сегодня я оплошал на работе.', '我 今天 上班 出 了 点 差错 。'],
+          ['B', 'Don\'t play it down. What happened?|Do not play it down. What happened?', 'Не преуменьшай. Что случилось?', '别 轻描淡写 。 出 什么 事 了 ？'],
+          ['A', 'I painted the wrong house.', 'Я покрасил не тот дом.', '我 刷 错 了 房子 。'],
+          ['B', 'Well, we definitely can\'t cover that up.|Well, we definitely cannot cover that up.', 'Ну, такое точно не скроешь.', '好吧 ， 这 事 反正 也 掩盖 不了 。'],
+        ],
+        pick: [
+          ['Директор говорит «пустяки», хотя авария серьёзная.', '事故很严重，经理却说“没什么”。', "He's playing it down.", ["He's branching it out.", "He's warding it off."], 'Преуменьшать — play down.', '淡化：play down。'],
+          ['Фирма чинила машины, а теперь ещё и сдаёт их в аренду.', '公司原来修车，现在也租车。', 'They branched out.', ['They slipped up.', 'They covered up.'], 'Расширить дело — branch out.', '拓展业务：branch out。'],
+        ],
+        fix: [['The spray wards out mosquitoes for six hours.', 'out', 'off', 'Отгонять — ward OFF.', '驱赶是 ward OFF。']],
+      },
+    ],
+  },
+  {
+    id: 'gp12', field: 'talk', level: 'B2', icon: '🎭',
+    title: { en: 'Little verbs, exact meaning', ru: 'Маленькие глаголы с точным смыслом', zh: '小动词，准意思' },
+    tip: {
+      ru: '• Get at — намекать: What are you getting at?\n• Pick up on — уловить (настроение, намёк), buy into — поверить (идее), lean on — опереться на (человека).\n• Blend in — слиться с толпой, barge in — ворваться без стука, jump in — включиться.\n• Nod off — задремать нечаянно, space out — отключиться, задумавшись.',
+      zh: '• get at 想说、暗示：What are you getting at?\n• pick up on 察觉（情绪、暗示），buy into 相信（某种说法），lean on 依靠（某人）。\n• blend in 融入人群，barge in 没敲门就闯入，jump in 插进来参与。\n• nod off 不小心打瞌睡，space out 走神。',
+    },
+    lessons: [
+      {
+        id: 'gp12l1', title: { en: 'Reading people', ru: 'Понимать людей', zh: '读懂别人' },
+        words: [
+          v('get at', 'клонить к (чему-то), намекать', '想说，暗示', '', 'Почти всегда вопрос: What are you getting at?', '几乎总是问句：What are you getting at?'),
+          v('pick up on', 'уловить, заметить (намёк, настроение)', '察觉到', '📡', 'То, что не сказано вслух: pick up on her mood.', '没有明说的东西：pick up on her mood。'),
+          v('buy into', 'поверить в (идею), купиться на', '相信（某种观念）', '', 'I don\'t buy into that — я в это не верю.', 'I don\'t buy into that 我不信那一套。'),
+          v('lean on', 'опираться на (поддержку)', '依靠', '🤗', 'В трудное время: lean on your friends. Ещё — надавить на кого-то.', '困难时：lean on your friends。也指向某人施压。'),
+          v('pass up', 'отказаться от (шанса)', '放过（机会）', '', 'Частое выражение: too good to pass up — грех отказаться.', '常说 too good to pass up：好得不能错过。'),
+          f('make do', 'обойтись тем, что есть', '凑合', '', 'Make do WITH — с предлогом: make do with leftovers.', '后面加 with：make do with leftovers。'),
+        ],
+        sents: [
+          ['I see what you\'re getting at, but I disagree.|I see what you are getting at, but I disagree.', 'Понимаю, к чему ты клонишь, но не согласен.', '我 明白 你 想 说 什么 ， 但 我 不 同意 。'],
+          ['Kids pick up on stress very quickly.', 'Дети очень быстро чувствуют напряжение.', '孩子 很 快 就 能 察觉 到 压力 。'],
+          ['He bought into the idea that sleep is a waste of time.', 'Он поверил в то, что сон — пустая трата времени.', '他 相信 睡觉 是 浪费 时间 这种 说法 。'],
+          ['She leaned on her sister after the divorce.', 'После развода её поддерживала сестра.', '离婚 后 她 依靠 姐姐 的 支持 。'],
+          ['The offer was too good to pass up.', 'Предложение было слишком хорошим, чтобы отказаться.', '条件 太 好 了 ， 不能 错过 。'],
+          ['We had no table, so we made do with a box.', 'Стола не было, и мы обошлись коробкой.', '我们 没有 桌子 ， 就 用 箱子 凑合 。'],
+        ],
+        talk: [
+          ['A', 'The pile of dishes is getting tall.', 'Гора посуды растёт.', '碗 堆 得 越来越 高 了 。'],
+          ['B', 'What are you getting at?', 'К чему ты клонишь?', '你 想 说 什么 ？'],
+          ['A', 'You never pick up on hints.', 'Ты никогда не понимаешь намёков.', '你 从来 听 不 懂 暗示 。'],
+          ['B', 'We can make do with paper plates.', 'Обойдёмся бумажными тарелками.', '我们 可以 用 纸盘 凑合 。'],
+        ],
+        pick: [
+          ['Собеседник ходит вокруг да около. Спросите, что он имеет в виду.', '对方绕弯子，问他到底想说什么。', 'What are you getting at?', ['What are you passing up?', 'What are you leaning on?'], 'Клонить к — get at.', '想说什么：get at。'],
+          ['Молока нет, и вы пьёте чёрный кофе.', '没有牛奶，你就喝黑咖啡。', "I'll make do.", ["I'll buy into it.", "I'll pass it up."], 'Обойтись тем, что есть — make do.', '凑合：make do。'],
+        ],
+        fix: [['She picked up at his nervous smile right away.', 'at', 'on', 'Уловить — pick up ON.', '察觉到是 pick up ON。']],
+      },
+      {
+        id: 'gp12l2', title: { en: 'In a group', ru: 'В компании', zh: '人群之中' },
+        words: [
+          v('blend in', 'слиться с окружением, не выделяться', '融入，不显眼', '🦎', 'Blend in WITH the crowd. Наоборот — stand out, stick out.', 'blend in WITH the crowd。反义 stand out、stick out。'),
+          v('barge in', 'ворваться без спроса', '闯入', '🚪', 'Barge in ON a meeting.', 'barge in ON a meeting。'),
+          v('jump in', 'включиться (в разговор, дело)', '插话；参与进来', '', 'Can I jump in here? — можно вставить слово?', 'Can I jump in here? 我能插一句吗？'),
+          v('stay out of', 'не вмешиваться в', '不插手', '🙅', 'Stay out of it! — не лезь. Stay out of trouble.', 'Stay out of it! 别管。stay out of trouble 别惹事。'),
+          v('run off', 'убежать, сбежать', '跑掉，私奔', '', 'Run off WITH — сбежать с кем-то или с чужим.', 'run off WITH：和某人私奔，或拿走东西跑掉。'),
+          v('walk out on', 'бросить (семью, партнёра)', '抛弃（家人、伴侣）', '', 'Уйти и оставить в беде. Walk out OF a room — просто выйти.', '丢下不管。walk out OF a room 只是走出房间。'),
+        ],
+        sents: [
+          ['The lizard blends in with the sand.', 'Ящерица сливается с песком.', '蜥蜴 和 沙子 融为一体 。'],
+          ['She barged in without knocking.', 'Она ворвалась без стука.', '她 没 敲门 就 闯 了 进来 。'],
+          ['Feel free to jump in with questions.', 'Не стесняйтесь перебивать вопросами.', '有 问题 可以 随时 插话 。'],
+          ['It was their fight, so I stayed out of it.', 'Это была их ссора, и я не вмешивался.', '那 是 他们 的 争吵 ， 我 没 插手 。'],
+          ['The dog ran off with my shoe.', 'Собака убежала с моим ботинком.', '狗 叼 着 我 的 鞋 跑 了 。'],
+          ['His father walked out on the family.', 'Его отец бросил семью.', '他 父亲 抛弃 了 家庭 。'],
+        ],
+        talk: [
+          ['A', 'Why did you barge in on my call?', 'Зачем ты ворвался посреди звонка?', '你 为什么 在 我 通话 时 闯 进来 ？'],
+          ['B', 'The dog ran off with your lunch.', 'Собака утащила твой обед.', '狗 把 你 的 午饭 叼 跑 了 。'],
+          ['A', 'You could have knocked.', 'Мог бы и постучать.', '你 可以 先 敲门 。'],
+          ['B', 'I told him that too.', 'Псу я сказал то же самое.', '我 也 是 这么 跟 狗 说 的 。'],
+        ],
+        pick: [
+          ['Соседи ругаются, и муж советует вам не лезть.', '邻居吵架，丈夫劝你别管。', 'Stay out of it.', ['Barge in on it.', 'Run off with it.'], 'Не вмешиваться — stay out of.', '不插手：stay out of。'],
+          ['На совещании вы хотите вставить слово.', '开会时你想插一句。', 'Can I jump in here?', ['Can I blend in here?', 'Can I run off here?'], 'Вежливо включиться — jump in. Barge in — ворваться.', '礼貌插话用 jump in；barge in 是硬闯。'],
+        ],
+        fix: [['He barged in at our meeting and asked for money.', 'at', 'on', 'Ворваться посреди чего-то — barge in ON.', '闯进某场合是 barge in ON。']],
+      },
+      {
+        id: 'gp12l3', title: { en: 'Awake or not', ru: 'Сон и внимание', zh: '清醒与走神' },
+        words: [
+          v('nod off', 'задремать, клевать носом', '打瞌睡', '😴', 'Нечаянно, сидя. Лёг и уснул — fall asleep.', '坐着不小心睡着。躺下睡着是 fall asleep。'),
+          v('space out', 'отключиться, витать в облаках', '走神，发呆', '🪐', 'Sorry, I spaced out. Zone out — то же.', 'Sorry, I spaced out。同 zone out。'),
+          v('shake off', 'избавиться от (простуды, чувства)', '摆脱（感冒、情绪）', '🐕', 'I can\'t shake off this cold.', 'I can\'t shake off this cold 感冒老好不了。'),
+          v('size up', 'оценить взглядом', '打量，估量', '👀', 'Человека, соперника, ситуацию — быстро, на глаз.', '人、对手、形势：快速用眼估计。'),
+          v('straighten out', 'уладить, разобраться', '理顺，解决', '', 'Путаницу, счёт: Let\'s straighten this out.', '混乱、账单：Let\'s straighten this out。'),
+          v('strike up', 'завязать (разговор, дружбу)', '开始（交谈、友谊）', '💬', 'Strike up a conversation WITH a stranger.', 'strike up a conversation WITH a stranger 和陌生人搭话。'),
+        ],
+        sents: [
+          ['Grandpa nodded off during the movie.', 'Дедушка задремал во время фильма.', '爷爷 看 电影 时 打 起 了 瞌睡 。'],
+          ['Sorry, I spaced out. What did you say?', 'Извини, я отключился. Что ты сказал?', '抱歉 ， 我 走神 了 。 你 说 什么 ？'],
+          ["I can't shake off the feeling that we forgot something.|I cannot shake off the feeling that we forgot something.", 'Не могу избавиться от чувства, что мы что-то забыли.', '我 总 觉得 我们 忘 了 什么 ， 甩 不掉 这种 感觉 。'],
+          ['The two boxers sized each other up.', 'Два боксёра оценивали друг друга взглядом.', '两 名 拳击手 互相 打量 。'],
+          ['It took an hour to straighten out the bill.', 'Целый час ушёл на то, чтобы разобраться со счётом.', '花 了 一 个 小时 才 把 账单 理清 。'],
+          ['She strikes up conversations with taxi drivers.', 'Она заводит разговоры с таксистами.', '她 会 和 出租车 司机 聊 起来 。'],
+        ],
+        talk: [
+          ['A', 'Did you nod off in my lecture?', 'Вы задремали на моей лекции?', '你 在 我 的 课 上 打 瞌睡 了 ？'],
+          ['B', 'No, I just spaced out.', 'Нет, просто задумался.', '没有 ， 我 只是 走神 了 。'],
+          ['A', 'You were snoring.', 'Вы храпели.', '你 在 打 呼噜 。'],
+          ['B', 'I space out very deeply.', 'Я задумываюсь очень глубоко.', '我 走神 走 得 很 深 。'],
+        ],
+        pick: [
+          ['В поезде вы разговорились с соседкой и познакомились.', '火车上你和邻座聊了起来。', 'We struck up a conversation.', ['We sized up a conversation.', 'We shook off a conversation.'], 'Завязать разговор — strike up.', '开始交谈：strike up。'],
+          ['Он уснул сидя, прямо на совещании.', '他开会时坐着睡着了。', 'He nodded off.', ['He struck up.', 'He straightened out.'], 'Задремать — nod off.', '打瞌睡：nod off。'],
+        ],
+        fix: [['We straightened on the misunderstanding over coffee.', 'on', 'out', 'Уладить — straighten OUT.', '理顺是 straighten OUT。']],
+      },
+    ],
+  },
+];

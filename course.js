@@ -48,6 +48,7 @@ const PS = { kk: { ...PSK1.PS, ...PSK2.PS }, ru: { ...PSR1.PS, ...PSR2.PS } };
 const KIND_TITLE = {
   phr: { en: 'Everyday phrases', ru: 'Живые фразы', kk: 'Күнделікті сөйлемдер', es: 'Frases útiles', zh: '常用句子', ja: 'よく使うフレーズ' },
   listen: { en: 'Listening', ru: 'Аудирование', kk: 'Тыңдалым', es: 'Escuchar', zh: '听力练习', ja: 'リスニング' },
+  dict: { en: 'Dictation', ru: 'Диктант', kk: 'Диктант', es: 'Dictado', zh: '听写', ja: 'ディクテーション' },
   review: { en: 'Unit review', ru: 'Итог раздела', kk: 'Бөлім қорытындысы', es: 'Repaso de la unidad', zh: '单元复习', ja: 'ユニットのまとめ' },
 };
 const TIPS = {
@@ -85,6 +86,7 @@ const NATIVE_TIPS = {
 // Alphabet units a learner can skip: Kazakh speakers already read the Russian (Cyrillic) letters.
 const KNOWS_SCRIPT = { 'kk>ru': true };
 import { PICS } from './course/pics.js';
+import { EN_EASY, EN_SKIP } from './course/en-easy.js';
 import { tokens, main, alts, NOSPACE } from './util.js';
 
 // Chinese titles come from a table keyed by the English title.
@@ -116,6 +118,26 @@ export const pickedFields = (native, fields) => {
 };
 // The picked fields' units taken in turn (one unit of each field, two of everyday English, then the next of each …),
 // so lessons mix them.
+const WR_IDS = EN_UNITS.filter((u) => u.field === 'writing').map((u) => u.id);
+// Sentences for the dictation: the learner's own subject (ecology or education), and everyday, news and writing ones.
+const dictCache = {};
+export function dictPool(native) {
+  if (dictCache[native]) return dictCache[native];
+  const col = native === 'zh' ? 2 : 1;
+  const own = [];
+  const other = [];
+  for (const u of EN_UNITS) {
+    if (!enFieldsFor(native).includes(u.field) || u.lessons.some((l) => (l.words || []).some((w) => w[6]))) continue;
+    for (const l of u.lessons)
+      for (const r of [...(l.sents || []), ...(l.talk || []).map((x) => x.slice(1))]) {
+        const text = r[0].split('|')[0];
+        const n = text.split(/\s+/).length;
+        if (!r[col] || n < 5 || n > 15 || /[\d%$/()"“”:;]/.test(text)) continue;
+        (u.field === 'eco' || u.field === 'edu' ? own : other).push({ t: r[0], n: r[col], nl: native, n1: n, unit: u.id });
+      }
+  }
+  return (dictCache[native] = { own, other });
+}
 function enUnits(native, fields) {
   const col = native === 'zh' ? 2 : 1;
   const z = native === 'zh';
@@ -142,7 +164,8 @@ function enUnits(native, fields) {
         write: u.field === 'writing' ? (l.write || []).map((x) => ({ q: x[z ? 1 : 0], src: x[2], model: x[3], min: x[4], tip: x[z ? 6 : 5] })) : [],
         field: u.field,
       })),
-      ...(u.field === 'writing' ? [] : [{ id: u.id + 'h', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.listen, native), words: [], sents: [], talk: [], kind: 'listen' }]),
+      // Writing has a dictation (the app reads a sentence, the learner types it), the other fields a listening lesson
+      ...(u.field === 'writing' ? [{ id: u.id + 'd', unit: u.id, field: u.field, alpha: false, title: titleIn(KIND_TITLE.dict, native), words: [], sents: [], talk: [], kind: 'dict', step: Math.max(0, WR_IDS.indexOf(u.id)) }] : [{ id: u.id + 'h', unit: u.id, alpha: false, title: titleIn(KIND_TITLE.listen, native), words: [], sents: [], talk: [], kind: 'listen' }]),
       { id: u.id + 'r', unit: u.id, field: u.field, alpha: false, title: titleIn(KIND_TITLE.review, native), words: [], sents: [], talk: [], kind: 'review' },
     ],
   });
@@ -330,6 +353,15 @@ export function buildCourse(native, target, fields) {
       names.set(lang, set);
     }
   }
+  // English: words the learners already know are not taught or asked (wn keeps the number of sessions and their ids)
+  if (target === 'en') {
+    for (const l of lessons) {
+      l.wn = l.words.length;
+      l.words = l.words.filter((w) => !EN_EASY.has(main(w.t)));
+    }
+    for (const u of units) u.lessons = u.lessons.filter((l) => !EN_SKIP.has(l.id));
+    lessons.splice(0, lessons.length, ...units.flatMap((u) => u.lessons));
+  }
   const course = { key, native, target, units, lessons, dict, names, fields: target === 'en' ? pickedFields(native, fields) : null };
   cache.set(ck, course);
   return course;
@@ -484,8 +516,8 @@ export function withSessions(course, min) {
   };
   const split = (l) => {
     if (l.alpha || l.kind === 'story') return [l];
-    if (l.kind === 'listen' || l.kind === 'review') return [cap ? { ...l, cap } : l];
-    const n = l.kind === 'phr' ? Math.min(P, Math.ceil(l.sents.length / 3)) : Math.min(3, Math.max(P, Math.ceil(l.words.length / NEW_MAX)));
+    if (l.kind === 'listen' || l.kind === 'review' || l.kind === 'dict') return [cap ? { ...l, cap } : l];
+    const n = l.kind === 'phr' ? Math.min(P, Math.ceil(l.sents.length / 3)) : Math.min(3, Math.max(P, Math.ceil((l.wn ?? l.words.length) / NEW_MAX)));
     if (n <= 1) return [cap ? { ...l, cap } : l];
     return Array.from({ length: n }, (_, i) => ({
       ...l, id: `${l.id}-${i + 1}`, parent: l.id, part: i + 1, parts: n, cap: cap || 18, title: `${l.title} · ${i + 1}/${n}`,
