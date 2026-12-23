@@ -246,7 +246,7 @@ export function clipName(text, lang) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 const missing = new Set();
-const AUDIO_CACHE = 'bubu-audio-5'; // -5: 2,135 Kazakh words remade, the voice had swallowed a weak vowel or a last sound (үш sounded like ш) (2026-12-22)
+const AUDIO_CACHE = 'bubu-audio-6'; // -6: all English clips recorded again; -5: 2,135 Kazakh words remade, the voice had swallowed a weak vowel or a last sound (үш sounded like ш) (2026-12-22)
 const clipUrl = (text, lang) => {
   const name = clipName(text, lang);
   return `audio/${lang}/${name.slice(0, 2)}/${name}.m4a`;
