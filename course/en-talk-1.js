@@ -54,7 +54,7 @@ export const UNITS = [
           ["Let's clean up the kitchen after dinner.", "Давай уберём на кухне после ужина.", "晚饭 后 我们 把 厨房 收拾 一下 吧 。"],
           ["Don't throw away that box, I need it.|Do not throw away that box, I need it.", "Не выбрасывай эту коробку, она мне нужна.", "别 扔掉 那个 盒子 ， 我 还 要 用 。"],
           ["Please put away your clothes.|Please put your clothes away.", "Пожалуйста, убери свою одежду.", "请 把 你 的 衣服 收 好 。"],
-          ["Can you take out the trash?|Can you take the trash out?|Can you take out the rubbish?", "Можешь вынести мусор?", "你 能 去 倒 一下 垃圾 吗 ？"],
+          ["Can you take out the trash?|Can you take the trash out?", "Можешь вынести мусор?", "你 能 去 倒 一下 垃圾 吗 ？"],
           ["We've run out of milk again.|We have run out of milk again.", "У нас опять закончилось молоко.|У нас опять кончилось молоко.", "我们 的 牛奶 又 喝完 了 。"],
         ],
         talk: [

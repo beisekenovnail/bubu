@@ -84,7 +84,7 @@ export const UNITS = [
           ["A", "Do you want some tea?", "Хочешь чаю?", "你 想 喝 点 茶 吗 ？"],
           ["B", "No, thanks. I don't like tea. I prefer coffee.|No, thanks. I do not like tea. I prefer coffee.", "Нет, спасибо. Я не люблю чай. Я больше люблю кофе.", "不 了 ， 谢谢 。 我 不 喜欢 喝 茶 ， 我 更 喜欢 咖啡 。"],
           ["A", "What are you thinking about?", "О чём задумался?", "你 在 想 什么 呢 ？"],
-          ["B", "Nothing. I think I need a holiday.", "Ни о чём. Кажется, мне нужен отпуск.", "没 什么 。 我 觉得 我 需要 放 个 假 。"],
+          ["B", "Nothing. I think I need a vacation.", "Ни о чём. Кажется, мне нужен отпуск.", "没 什么 。 我 觉得 我 需要 放 个 假 。"],
         ],
       },
       {
@@ -98,7 +98,7 @@ export const UNITS = [
           ["always", "всегда; вечно", "总是", "", "С Continuous — раздражение: You're always losing your keys!", "和进行时连用表示抱怨：You're always losing your keys!", 0],
         ],
         grammar: [
-          ["I ___ with my parents until I find a flat.", "am living", ["live", "lives"], "until I find a flat — временно → Continuous.", "找到房子之前暂时住，用进行时表示暂时状态。"],
+          ["I ___ with my parents until I find an apartment.", "am living", ["live", "lives"], "until I find an apartment — временно → Continuous.", "找到房子之前暂时住，用进行时表示暂时状态。"],
           ["My parents ___ in Shanghai. They were born there.", "live", ["are living", "lives"], "Постоянное место жительства → Present Simple.", "长期、固定的居住用一般现在时。"],
           ["Prices ___ higher and higher these days.", "are getting", ["get", "gets"], "Меняющаяся тенденция → Continuous (getting, rising).", "表示正在变化的趋势，用进行时，类似中文的“越来越”。"],
           ["The climate ___ right now, faster than ever.", "is changing", ["changes", "change"], "Процесс изменения идёт сейчас → Continuous.", "变化正在发生，用现在进行时。"],
@@ -241,7 +241,7 @@ export const UNITS = [
         ],
         talk: [
           ["A", "How did you meet your best friend?", "Как ты познакомился со своим лучшим другом?", "你 是 怎么 认识 你 最 好 的 朋友 的 ？"],
-          ["B", "I was studying in Beijing, and he was my neighbour.", "Я учился в Пекине, а он был моим соседом.", "我 当时 在 北京 读书 ， 他 是 我 的 邻居 。"],
+          ["B", "I was studying in Beijing, and he was my neighbor.", "Я учился в Пекине, а он был моим соседом.", "我 当时 在 北京 读书 ， 他 是 我 的 邻居 。"],
           ["A", "Who spoke first?", "Кто заговорил первым?", "谁 先 开口 的 ？"],
           ["B", "He did. I was carrying too many boxes, and he helped me.", "Он. Я тащил слишком много коробок, и он мне помог.", "他 。 我 当时 搬 着 太多 箱子 ， 他 帮 了 我 。"],
         ],
@@ -314,7 +314,7 @@ export const UNITS = [
           ["I ___ the report yet. I need one more day.", "haven't finished", ["didn't finish", "don't finish"], "yet в отрицании → haven't + V3: «ещё не закончил».", "yet 用在否定句中，用 haven't + 过去分词，相当于“还没……”。"],
           ["Is Tom here? — No, he ___ yet.", "hasn't arrived", ["didn't arrive", "doesn't arrive"], "Ещё не пришёл (до сих пор) → hasn't + V3 + yet.", "“还没到”用 hasn't + 过去分词 + yet。"],
           ["I ___ my keys! I can't open the door.", "have lost", ["was losing", "lose"], "Результат важен сейчас (не могу открыть) → Present Perfect.", "强调现在的结果（打不开门），用现在完成时，相当于“丢了”。"],
-          ["We ___ a new flat recently. Come and see it!", "have bought", ["are buying", "buy"], "recently + результат сейчас → Present Perfect.", "recently 加上现在的结果，用现在完成时。"],
+          ["We ___ a new apartment recently. Come and see it!", "have bought", ["are buying", "buy"], "recently + результат сейчас → Present Perfect.", "recently 加上现在的结果，用现在完成时。"],
           ["Your coffee is ready. I've just ___ it.", "made", ["make", "making"], "have just + V3 → made.", "have just + 过去分词：made（刚做好）。"],
           ["They ___ married last June.", "got", ["have got", "get"], "last June — законченное время → Past Simple.", "last June 是明确的过去时间，用一般过去时。"],
           ["I ___ her an hour ago, but she still hasn't replied.", "texted", ["have texted", "text"], "ago → Past Simple, даже если результат важен.", "有 ago 就用一般过去时，即使和现在有关。"],
@@ -399,7 +399,7 @@ export const UNITS = [
           ["She ___ English since 2020.", "has been learning", ["is learning", "learns"], "since + точка в прошлом → не Present Continuous, а has been + V-ing.", "since + 过去时间点，不能用现在进行时，要用 has been + V-ing。"],
           ["How long ___ here?", "have you been working", ["are you working", "do you work"], "How long + до сих пор → have you been + V-ing.", "How long 问持续到现在的时间，用现在完成进行时。"],
           ["It ___ since early morning.", "has been raining", ["is raining", "rains"], "since → действие длится до сейчас → has been + V-ing.", "since 表示从过去持续到现在，用 has been + V-ing。"],
-          ["We ___ this flat for five years.", "have been renting", ["rent", "are renting"], "for five years + до сих пор → have been + V-ing.", "for five years 一直持续到现在，用 have been + V-ing。"],
+          ["We ___ this apartment for five years.", "have been renting", ["rent", "are renting"], "for five years + до сих пор → have been + V-ing.", "for five years 一直持续到现在，用 have been + V-ing。"],
           ["I ___ tired lately.", "have been feeling", ["felt", "was feeling"], "lately = в последнее время (до сейчас) → Perfect Continuous.", "lately（最近一直）用现在完成进行时。"],
           ["They ___ for three hours, and they're still not finished.", "have been talking", ["talked", "are talking"], "Длится уже три часа и продолжается → have been + V-ing.", "已经谈了三个小时，还在继续，用 have been + V-ing。"],
           ["My son ___ the piano since he was six.", "has been playing", ["plays", "played"], "since he was six → до сих пор → has been + V-ing.", "从六岁起一直到现在，用 has been + V-ing。"],
@@ -594,7 +594,7 @@ export const UNITS = [
           ["He told me he ___ in Paris the day before.", "had been", ["has been", "is"], "the day before — раньше момента рассказа → had + V3.", "the day before 比“告诉我”更早，用过去完成时。"],
           ["I didn't watch the film because I ___ it before.", "had seen", ["have seen", "see"], "Видел раньше, чем отказался смотреть → had + V3.", "以前看过，比“没去看”更早，用 had + 过去分词。"],
           ["When the police arrived, the thief ___.", "had escaped", ["has escaped", "escapes"], "Сбежал до приезда полиции → had + V3.", "警察到之前小偷已经逃走了，用 had + 过去分词。"],
-          ["I ___ that the meeting had been cancelled.", "didn't know", ["hadn't been knowing", "don't know"], "Состояние в прошлом → Past Simple; know без Continuous.", "过去的状态用一般过去时；know 不用进行时。"],
+          ["I ___ that the meeting had been canceled.", "didn't know", ["hadn't been knowing", "don't know"], "Состояние в прошлом → Past Simple; know без Continuous.", "过去的状态用一般过去时；know 不用进行时。"],
           ["It was the best meal I ___.", "had ever eaten", ["have ever eaten", "was ever eating"], "Превосходная степень в прошлом → had ever + V3.", "过去时的最高级句子，用 had ever + 过去分词。"],
         ],
         sents: [

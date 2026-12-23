@@ -35,7 +35,7 @@ export const hash = (s) => {
 
 // ---------- languages ----------
 export const LANGS = {
-  en: { name: 'English', self: 'English', flag: '🇬🇧', tts: 'en-US' },
+  en: { name: 'English', self: 'English', flag: '🇺🇸', tts: 'en-US' },
   ru: { name: 'Russian', self: 'Русский', flag: '🇷🇺', tts: 'ru-RU' },
   kk: { name: 'Kazakh', self: 'Қазақша', flag: '🇰🇿', tts: 'kk-KZ' },
   es: { name: 'Spanish', self: 'Español', flag: '🇪🇸', tts: 'es-ES' },
@@ -190,6 +190,8 @@ const voiceScore = (v, tag) => {
   if (/google|microsoft .* online/.test(n)) s += 25;
   if (/milena|yuri|katya|dariya|svetlana|dmitry|alena/.test(n)) s += 8;
   if (v.lang.replace('_', '-') === tag) s += 5;
+  // the course teaches American English: a fine British voice must not win over an American one
+  if (tag === 'en-US' && v.lang.replace('_', '-') === tag) s += 100;
   if (v.localService) s += 2;
   if (/espeak|compact|eloquence|novelty|bad news|bells|whisper|zarvox|trinoids|cellos|jester|bubbles|organ|superstar|wobble|albert|fred|junior|ralph|kathy/.test(n)) s -= 60;
   return s;

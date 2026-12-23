@@ -459,7 +459,7 @@ export const UNITS = [
         ],
         fix: [
           ["Despite the exam was easy, many students failed it.", "Despite", "Although", "Дальше идёт целое предложение (the exam was easy) → although.", "后面是完整的句子（the exam was easy）→ although。"],
-          ["Although heavy rain, the match was not cancelled.", "Although", "Despite", "Heavy rain — просто существительное → despite.", "heavy rain 只是名词 → despite。"],
+          ["Although heavy rain, the match was not canceled.", "Although", "Despite", "Heavy rain — просто существительное → despite.", "heavy rain 只是名词 → despite。"],
           ["The old system was slow, despite the new one is fast.", "despite", "whereas", "Сравниваем два факта, дальше целая часть с глаголом → whereas.", "对比两个事实，后面是句子 → whereas。"],
         ],
         para: [
@@ -488,19 +488,19 @@ export const UNITS = [
           ["The sample is small. Therefore, the results are uncertain.", "Выборка маленькая. Поэтому результаты ненадёжны.|Выборка небольшая. Следовательно, результаты неопределённы.", "样本 很 小 。 因此 ， 结果 不 确定 。"],
         ],
         grammar: [
-          ["The flight was cancelled ___ the storm.", "because of", ["because", "as a result"], "The storm — существительное → because of.", "the storm 是名词 → because of。"],
-          ["The storm was very strong. ___, the flight was cancelled.", "As a result", ["Because", "As a result of"], "Начинаем новое предложение со следствия: As a result + запятая.", "新句子引出结果：As a result + 逗号。as a result of 后面接名词。"],
+          ["The flight was canceled ___ the storm.", "because of", ["because", "as a result"], "The storm — существительное → because of.", "the storm 是名词 → because of。"],
+          ["The storm was very strong. ___, the flight was canceled.", "As a result", ["Because", "As a result of"], "Начинаем новое предложение со следствия: As a result + запятая.", "新句子引出结果：As a result + 逗号。as a result of 后面接名词。"],
           ["Too many cattle can ___ soil erosion.", "lead to", ["lead", "leads to"], "Lead to = «приводить к»; после can — начальная форма.", "lead to = “导致”，to 不能省；can 后面用原形。"],
           ["The rent went up; ___, we moved.", "therefore", ["because", "because of"], "Переезд — следствие. После точки с запятой — therefore.", "搬家是结果。分号后面用 therefore。"],
           ["Many fish died ___ the water was polluted.", "because", ["because of", "due to"], "Дальше подлежащее и глагол → because. Because of и due to — с существительным.", "后面是句子 → because；because of 和 due to 接名词。"],
         ],
         pick: [
-          ["Шёл дождь, и занятие отменили. Где причина и следствие не перепутаны?", "下雨了，所以课取消了。哪一句因果关系正确？", "The class was cancelled because of the rain.", ["It rained because the class was cancelled.", "The class was cancelled; therefore, it rained."], "После because (of) стоит причина, после therefore — следствие.", "because (of) 后面是原因，therefore 后面是结果。"],
+          ["Шёл дождь, и занятие отменили. Где причина и следствие не перепутаны?", "下雨了，所以课取消了。哪一句因果关系正确？", "The class was canceled because of the rain.", ["It rained because the class was canceled.", "The class was canceled; therefore, it rained."], "После because (of) стоит причина, после therefore — следствие.", "because (of) 后面是原因，therefore 后面是结果。"],
           ["Какое предложение самое формальное?", "哪一句最正式？", "Therefore, we used a larger sample.", ["So, we used a larger sample.", "That's why we used a larger sample."], "Therefore — для статьи и отчёта; So в начале и That's why — для разговора.", "therefore 适合论文和报告；句首的 So 和 That's why 是口语。"],
           ["Где пунктуация с therefore правильная?", "哪一句 therefore 的标点正确？", "The data were incomplete; therefore, we excluded them.", ["The data were incomplete, therefore, we excluded them.", "The data were incomplete therefore we, excluded them."], "Перед therefore — точка с запятой, после — запятая.", "therefore 前用分号，后面用逗号。"],
         ],
         fix: [
-          ["The picnic was cancelled because the bad weather.", "because", "because of", "The bad weather — существительное без глагола → because of.", "the bad weather 是名词，没有动词 → because of。"],
+          ["The picnic was canceled because the bad weather.", "because", "because of", "The bad weather — существительное без глагола → because of.", "the bad weather 是名词，没有动词 → because of。"],
           ["Lack of sleep often leads for poor concentration.", "for", "to", "Lead to: предлог to.", "lead 搭配介词 to：lead to。"],
           ["The river flooded. As the result, two families had to move.", "the", "a", "Устойчивое выражение: as a result.", "固定短语：as a result。"],
           ["It was very hot at noon, because we started work at dawn.", "because", "so", "Жара — причина, ранний старт — следствие → so.", "炎热是原因，早开工是结果 → so。"],

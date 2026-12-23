@@ -1,4 +1,5 @@
 // Exercises: built from the course data, then played one by one in a full-screen view.
+import { EN_TWINS } from './course/en-marks.js';
 import { $, $$, esc, wrapWords, shuffle, pick, main, alts, tokens, check, show, speak, canSpeak, translit, today, LANGS, NOSPACE, sfx, preloadClips, toast, sayParts } from './util.js';
 
 const fx = (kind) => S.getState().prefs.audio !== false && sfx(kind);
@@ -20,9 +21,16 @@ function pool(course, lesson, field = 'words') {
   const all = course.lessons.filter((l) => !!l.alpha === !!lesson?.alpha).flatMap((l) => l[field]);
   return { same, all };
 }
+// Two words are too close to be asked against each other: listed near-synonyms, or meanings that share a part ("暴跌" in both).
+const glosses = (n) => main(n).toLowerCase().replace(/[（(][^）)]*[)）]/g, '').split(/[;,；，、/]/).map((x) => x.trim()).filter((x) => x.length > 1);
+const tooClose = (a, b) => {
+  if (EN_TWINS.get(main(a.t))?.has(main(b.t))) return true;
+  const g = glosses(a.n);
+  return glosses(b.n).some((x) => g.includes(x));
+};
 // Three wrong options: never the same word or the same meaning as the answer.
 function distractors(item, { same, all }, n = 3) {
-  const ok = (x) => main(x.t).toLowerCase() !== main(item.t).toLowerCase() && main(x.n).toLowerCase() !== main(item.n).toLowerCase() && (x.nl || '') === (item.nl || '');
+  const ok = (x) => !tooClose(item, x) && main(x.t).toLowerCase() !== main(item.t).toLowerCase() && main(x.n).toLowerCase() !== main(item.n).toLowerCase() && (x.nl || '') === (item.nl || '');
   const out = [];
   const seenT = new Set([main(item.t).toLowerCase()]);
   const seenN = new Set([main(item.n).toLowerCase()]);

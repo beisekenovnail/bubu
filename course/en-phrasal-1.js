@@ -648,7 +648,7 @@ export const UNITS = [
           ["Ректор объявила, что оставляет пост.", "校长宣布卸任。", "She stepped down.", ["She broke down.", "She fell down."], "step down = уйти с поста. break down = разрыдаться, fall down = упасть.", "step down 是卸任；break down 是情绪崩溃；fall down 是摔倒。"],
         ],
         para: [
-          [["My flatmate Leo decided to cook a healthy dinner.", "An hour later, black smoke was coming out of the kitchen.", "The firefighters arrived and told him to calm down.", "After that evening, we all cut down on Leo's cooking."], "Ужин → дым через час → пожарные из-за дыма → вывод после этого вечера.", "先做饭 → 一小时后冒烟 → 消防员来了 → 那晚之后的结论。"],
+          [["My roommate Leo decided to cook a healthy dinner.", "An hour later, black smoke was coming out of the kitchen.", "The firefighters arrived and told him to calm down.", "After that evening, we all cut down on Leo's cooking."], "Ужин → дым через час → пожарные из-за дыма → вывод после этого вечера.", "先做饭 → 一小时后冒烟 → 消防员来了 → 那晚之后的结论。"],
         ],
       },
     ],

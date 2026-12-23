@@ -23,6 +23,10 @@ import * as FIXED1 from './en-fixed-1.js';
 import * as FIXED2 from './en-fixed-2.js';
 import * as WRITING1 from './en-writing-1.js';
 import * as WRITING2 from './en-writing-2.js';
+import * as NEWS1 from './en-news-1.js';
+import * as NEWS2 from './en-news-2.js';
+import * as NEWS3 from './en-news-3.js';
+import * as NEWS4 from './en-news-4.js';
 import { UNIT_MARKS } from './en-marks.js';
 export { EN_MARKS } from './en-marks.js';
 
@@ -38,7 +42,12 @@ const ECO = zip([...ECO1.UNITS, ...ECO2.UNITS], [...ECO3.UNITS, ...ECO4.UNITS, .
 // swearing: the basics, then the body, sex and strong insults, then the rest
 const SWEARING = [...SWEAR.UNITS.slice(0, 4), ...SWEAR3.UNITS, ...SWEAR.UNITS.slice(4), ...SWEAR2.UNITS];
 
-export const EN_UNITS = [...EDU1.UNITS, ...EDU2.UNITS, ...ECO, ...SWEARING, ...TALK, ...WRITING1.UNITS, ...WRITING2.UNITS];
+// news and law: B1 first, then B2, C1 and C2; inside a level police, news and strong words take turns
+const NEWS_ORDER = [1, 9, 2, 16, 3, 13, 4, 10, 17, 5, 11, 14, 6, 12, 8, 15, 18, 7, 19, 20, 21];
+const NEWS_ALL = [...NEWS1.UNITS, ...NEWS2.UNITS, ...NEWS3.UNITS, ...NEWS4.UNITS];
+const NEWS = NEWS_ORDER.map((n) => NEWS_ALL.find((u) => u.id === 'nw' + n)).filter(Boolean);
+
+export const EN_UNITS = [...EDU1.UNITS, ...EDU2.UNITS, ...ECO, ...SWEARING, ...TALK, ...WRITING1.UNITS, ...WRITING2.UNITS, ...NEWS];
 // field -> the native languages it is written for
-export const EN_FIELDS = { edu: ['zh'], eco: ['ru'], swear: ['ru', 'zh'], talk: ['ru', 'zh'], writing: ['ru', 'zh'] };
-export const EN_FIELD_ICONS = { edu: '🎓', eco: '🌿', swear: '🤬', talk: '💬', writing: '✍️' };
+export const EN_FIELDS = { edu: ['zh'], eco: ['ru'], swear: ['ru', 'zh'], talk: ['ru', 'zh'], writing: ['ru', 'zh'], news: ['ru', 'zh'] };
+export const EN_FIELD_ICONS = { edu: '🎓', eco: '🌿', swear: '🤬', talk: '💬', writing: '✍️', news: '📰' };

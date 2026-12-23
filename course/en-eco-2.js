@@ -269,7 +269,7 @@ export const UNITS = [
     field: "eco",
     level: "C1",
     icon: "📊",
-    title: { en: "Statistics and modelling", ru: "Статистика и моделирование", zh: "" },
+    title: { en: "Statistics and modeling", ru: "Статистика и моделирование", zh: "" },
     tip: { ru: "• significant в статье — «статистически значимый», а не «важный»; для важности — substantial, important.\n• В строгом научном стиле data — мн. ч.: the data are, these data show.\n• uncertainty — неопределённость, error — погрешность (ошибка).\n• calibration — калибровка, validation — верификация (валидация) модели.\n• parameter — параметр модели, variable — переменная.", zh: "" },
     lessons: [
       {

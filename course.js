@@ -35,7 +35,7 @@ import { EN_UNITS, EN_FIELDS, EN_MARKS } from './course/en-index.js';
 
 // Kazakh and Russian go from zero to B1; B2 and C1 come later.
 // Units from several files, kept in level order (A1, then A2, then B1); within a level, in file order.
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const byLevel = (list) => list.map((u, i) => [u, i]).sort((a, b) => LEVELS.indexOf(a[0].level) - LEVELS.indexOf(b[0].level) || a[1] - b[1]).map((x) => x[0]);
 const MORE = {
   kk: byLevel([...MORE_KK, ...B1_KK, ...XK1.UNITS, ...XK2.UNITS, ...XK3.UNITS, ...XK4.UNITS, ...XK5.UNITS, ...XK6.UNITS, ...XK7.UNITS, ...XK8.UNITS]),
@@ -291,8 +291,9 @@ export function buildCourse(native, target, fields) {
     if (target === 'en' && !cands.length) cands = (multi ? pool : byStart.get(key.slice(0, 3)) || []).filter((e) => e.i <= here && has(e, true));
     // how much of the sentence is already known (the new word itself counts as known)
     const known = (e) => e.toks.filter((x) => (taughtAt.get(stemOf(x)) ?? 1e9) <= here).length / Math.max(1, e.toks.length);
+    // English: a full sentence comes before a line of a dialogue, which is hard to follow alone
     const scored = cands.map((e) => ({ e, k: known(e), same: e.i === here }));
-    scored.sort((a, b) => (b.e.toks.length >= 3) - (a.e.toks.length >= 3) || (b.k >= 0.75) - (a.k >= 0.75) || b.same - a.same || b.k - a.k || a.e.toks.length - b.e.toks.length || b.e.i - a.e.i);
+    scored.sort((a, b) => (b.e.toks.length >= 3) - (a.e.toks.length >= 3) || (b.k >= 0.75) - (a.k >= 0.75) || b.same - a.same || (target === 'en' && !!a.e.s.who - !!b.e.s.who) || b.k - a.k || a.e.toks.length - b.e.toks.length || b.e.i - a.e.i);
     const out = [];
     for (const { e } of scored) {
       if (out.some((o) => main(o.t) === main(e.s.t))) continue;

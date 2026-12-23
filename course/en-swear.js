@@ -272,7 +272,7 @@ export const UNITS = [
           ["That motherfucker stole my bike!", "Этот ёбаный ублюдок украл мой велик!|Этот мудила спёр мой велосипед!", "那个 狗娘养 的 偷 了 我 的 自行车 ！"],
         ],
         talk: [
-          ["A", "Your neighbours are loud as fuck tonight.", "Соседи у тебя сегодня пиздец какие шумные.", "你 的 邻居 今晚 吵 死 了 。"],
+          ["A", "Your neighbors are loud as fuck tonight.", "Соседи у тебя сегодня пиздец какие шумные.", "你 的 邻居 今晚 吵 死 了 。"],
           ["B", "I know. I don't give a fuck anymore.", "Знаю. Мне уже похуй.", "我 知道 。 我 已经 他妈 的 不 在乎 了 。"],
           ["A", "For fuck's sake, call the police!", "Да блядь, вызови полицию!", "我 真 服 了 ， 报警 啊 ！"],
           ["B", "Fine, fine. Calm down.", "Ладно, ладно. Успокойся.", "好 好 好 。 冷静 点 。"],
@@ -508,7 +508,7 @@ export const UNITS = [
           ["A", "Did you watch the interview with that rapper?", "Ты смотрел интервью с тем рэпером?", "你 看 了 那个 说唱 歌手 的 采访 吗 ？"],
           ["B", "Yes, they bleeped half of his words.", "Да, половину его слов запикали.", "看 了 ， 他 一半 的 话 都 被 哔 掉 了 。"],
           ["A", "He swears in every sentence.", "Он матерится в каждом предложении.", "他 每 句 话 都 带 脏话 。"],
-          ["B", "My mum would say: watch your language!", "Моя мама сказала бы: следи за языком!", "我 妈 肯定 会 说 ： 注意 你 的 用词 ！"],
+          ["B", "My mom would say: watch your language!", "Моя мама сказала бы: следи за языком!", "我 妈 肯定 会 说 ： 注意 你 的 用词 ！"],
         ],
       },
       {
@@ -525,7 +525,7 @@ export const UNITS = [
         sents: [
           ["OMG, did you see her new hair?", "Боже, ты видел её новую причёску?", "我的天 ， 你 看到 她 的 新 发型 了 吗 ？"],
           ["WTF, why is the rent so high?", "Что за фигня, почему аренда такая высокая?|Какого хрена аренда такая дорогая?", "卧槽 ， 房租 怎么 这么 贵 ？"],
-          ["FFS, the train is cancelled again.", "Да блядь, поезд опять отменили.|Ну сколько можно, поезд опять отменили.", "我 真 服 了 ， 火车 又 取消 了 。"],
+          ["FFS, the train is canceled again.", "Да блядь, поезд опять отменили.|Ну сколько можно, поезд опять отменили.", "我 真 服 了 ， 火车 又 取消 了 。"],
           ["STFU, you're joking, right?|STFU, you are joking, right?", "Да ладно, ты шутишь, да?|Не может быть, ты прикалываешься?", "不会 吧 ， 你 开 玩笑 的 吧 ？"],
           ["His excuse was total BS.", "Его оправдание было полной чушью.|Его отмазка — полная херня.", "他 的 借口 完全 是 胡扯 。"],
           ["I'm tired AF today.|I am tired AF today.", "Я сегодня устал пиздец как.", "我 今天 累 死 了 。"],

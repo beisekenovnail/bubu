@@ -191,14 +191,14 @@ export const UNITS = [
           ["You don't like the rules? Tough shit.|You do not like the rules? Tough shit.", "Не нравятся правила? Твои проблемы.|Не нравятся правила? Ну и хрен с тобой.", "你 不 喜欢 这 规矩 ？ 自认倒霉 吧 。"],
         ],
         talk: [
-          ["A", "I lost my job and my flat in one week.", "Я за неделю потерял работу и квартиру.", "我 一 周 内 丢 了 工作 ， 也 没 了 房子 。"],
+          ["A", "I lost my job and my apartment in one week.", "Я за неделю потерял работу и квартиру.", "我 一 周 内 丢 了 工作 ， 也 没 了 房子 。"],
           ["B", "Wow, you're in deep shit.", "Ого, ты в полной жопе.", "哇 ， 你 真是 惨 了 。"],
           ["A", "I know. Time to get my shit together.", "Знаю. Пора взять себя в руки.", "我 知道 。 该 振作 起来 了 。"],
           ["B", "Stay with me. I do give a shit, you know.", "Поживи у меня. Мне, знаешь ли, не насрать.", "住 我 这儿 吧 。 我 可 不是 不 管 你 的 。"],
         ],
         pick: [
           ["Друг попробовал твой пирог и в восторге. Что он сказал?", "朋友尝了你做的派，赞不绝口。他说了什么？", "This pie is the shit!", ["This pie is shit!", "This pie is a piece of shit!"], "the shit = «бомба», просто shit = «дерьмо». Один артикль, противоположный смысл.", "the shit =“棒极了”，只有 shit =“很烂”。差一个冠词，意思相反。"],
-          ["Как руководитель корректно скажет сотруднику «Get your shit together»?", "上司怎样得体地对员工表达“Get your shit together”？", "I need you to be more organised.", ["Tough shit, work harder.", "You need to cut the shit."], "be more organised — та же просьба без унижения. Остальное (2) — готовая жалоба в HR.", "be more organised 是同样的要求，但不伤人。另外两句（2级）足够让人去人事部投诉。"],
+          ["Как руководитель корректно скажет сотруднику «Get your shit together»?", "上司怎样得体地对员工表达“Get your shit together”？", "I need you to be more organized.", ["Tough shit, work harder.", "You need to cut the shit."], "be more organized — та же просьба без унижения. Остальное (2) — готовая жалоба в HR.", "be more organized 是同样的要求，但不伤人。另外两句（2级）足够让人去人事部投诉。"],
           ["Какая фраза — прямое нападение на собеседника?", "哪一句是直接攻击对方？", "You're full of shit.", ["I'm in deep shit.", "I need to get my shit together."], "Опасно, когда ругань направлена на you. Про себя (I) — это жалоба, а не атака.", "脏话对着 you 说才危险。说 I 只是在诉苦，不是攻击。"],
         ],
         grammar: [
@@ -420,7 +420,7 @@ export const UNITS = [
           ["bugger up", "запороть; испоганить", "搞坏；弄糟（英）", "🔨", "Британское: сломать или испортить. Грубость 2, но звучит по-домашнему; пожилые англичане говорят спокойно. Мягче — mess up, spoil.", "英式：弄坏、搞砸。粗俗度2，但听起来挺家常，年长的英国人也说。更温和：mess up、spoil。", 2],
           ["cock up", "накосячить; запороть", "搞砸；办砸（英）", "🙈", "Британское: глупо ошибиться; существительное — a cock-up. Грубость 2, хотя звучит нестрого. Мягче — get it wrong, make a mistake.", "英式：犯了愚蠢的错；名词是 a cock-up. 粗俗度2，但语气不算重。更温和：get it wrong、make a mistake。", 2],
           ["rip off", "ободрать; развести на деньги", "坑钱；宰客", "💸", "Взять слишком много денег: They ripped us off. Грубость 1; продавцу в лицо — обвинение. Мягче — overcharge.", "收太多钱：They ripped us off. 粗俗度1；当面对卖家说就是指控。更温和：overcharge。", 1],
-          ["suck at", "быть полным нулём в чём-то", "在某方面很烂", "👎", "Плохо что-то уметь: I suck at maths. Грубость 1: о себе — нормально, другому — обидно. Мягче — I'm not very good at.", "某方面很差：I suck at maths. 粗俗度1：说自己没事，说别人伤人。更温和：I'm not very good at。", 1],
+          ["suck at", "быть полным нулём в чём-то", "在某方面很烂", "👎", "Плохо что-то уметь: I suck at math. Грубость 1: о себе — нормально, другому — обидно. Мягче — I'm not very good at.", "某方面很差：I suck at math. 粗俗度1：说自己没事，说别人伤人。更温和：I'm not very good at。", 1],
           ["jerk someone around", "водить за нос; мотать нервы", "耍某人；吊着某人", "🪀", "Обманывать обещаниями и тянуть время. Грубость 1, жалоба на фирму или бывшего. Мягче — waste my time, mislead.", "用空话敷衍、拖着人。粗俗度1，抱怨公司或前任时说。更温和：waste my time、mislead。", 1],
         ],
         sents: [
@@ -438,7 +438,7 @@ export const UNITS = [
           ["B", "Don't let them jerk you around. Complain.", "Не давай водить себя за нос. Жалуйся.", "别 让 他们 耍 你 。 去 投诉 。"],
         ],
         pick: [
-          ["Счёт в ресторане завышен. Как сказать об этом официанту корректно?", "餐厅账单多收了钱。怎样得体地对服务员说？", "I think we've been overcharged.", ["I think you ripped us off.", "I think you suck at maths."], "overcharged говорит о счёте, ripped us off — обвиняет в обмане.", "overcharged 说的是账单，ripped us off 是指控对方骗钱。"],
+          ["Счёт в ресторане завышен. Как сказать об этом официанту корректно?", "餐厅账单多收了钱。怎样得体地对服务员说？", "I think we've been overcharged.", ["I think you ripped us off.", "I think you suck at math."], "overcharged говорит о счёте, ripped us off — обвиняет в обмане.", "overcharged 说的是账单，ripped us off 是指控对方骗钱。"],
           ["Британский коллега признаётся боссу в ошибке. Какой вариант нейтральный?", "英国同事向老板承认错误。哪个说法是中性的？", "I made a mistake with the dates.", ["I cocked up the dates.", "I buggered up the dates."], "cock up и bugger up (2) — для паба. С боссом: make a mistake, get it wrong.", "cock up 和 bugger up（2）适合酒吧；对老板说 make a mistake 或 get it wrong。"],
           ["Фирма третий месяц кормит тебя обещаниями. Что подходит по смыслу?", "公司三个月来一直用空话敷衍你。哪句意思对？", "They keep jerking me around.", ["They keep screwing around.", "They keep ripping me off."], "jerk someone around — водить за нос; screw around — маяться дурью; rip off — брать лишние деньги.", "jerk someone around 是吊着你；screw around 是瞎混；rip off 是多收钱。"],
         ],
@@ -461,7 +461,7 @@ export const UNITS = [
         sents: [
           ["The chef chewed out the new waiter.", "Шеф-повар устроил разнос новому официанту.|Шеф наорал на нового официанта.", "主厨 把 新来 的 服务员 臭骂 了 一 顿 。"],
           ["She blew me off for the second time.", "Она уже второй раз меня продинамила.", "她 已经 第二 次 放 我 鸽子 了 。"],
-          ["People who jump the queue tick me off.", "Меня злят люди, которые лезут без очереди.", "插队 的 人 让 我 很 来气 。"],
+          ["People who cut in line tick me off.", "Меня злят люди, которые лезут без очереди.", "插队 的 人 让 我 很 来气 。"],
           ["He pissed away his savings in a casino.", "Он просрал все сбережения в казино.", "他 在 赌场 把 积蓄 都 挥霍 光 了 。"],
           ["Stop shitting on everyone else's ideas.", "Хватит обсирать чужие идеи.", "别 再 把 别人 的 想法 贬 得 一文不值 。"],
           ["His own cousin ratted him out.", "Его сдал собственный двоюродный брат.|На него настучал собственный кузен.", "他 的 亲 表弟 把 他 出卖 了 。"],
@@ -598,7 +598,7 @@ export const UNITS = [
           ["Начальник строго отчитал тебя. Как нейтрально рассказать это маме?", "老板狠狠训了你一顿。怎样用中性的话告诉妈妈？", "My boss told me off today.", ["My boss gave me a bollocking today.", "My boss went batshit today."], "tell off — нейтральный близнец bollocking (2). batshit (2) — «слетел с катушек».", "tell off 是 bollocking（2）的中性说法；went batshit（2）是“发疯了”。"],
         ],
         para: [
-          [["My neighbour bought a drum kit in May.", "At first, he only played on Saturdays.", "By June, he was playing every night and driving us nuts.", "So last week my dad finally gave him a bollocking."], "Время ведёт рассказ: in May → At first → By June → last week.", "时间线索：in May → At first → By June → last week。"],
+          [["My neighbor bought a drum kit in May.", "At first, he only played on Saturdays.", "By June, he was playing every night and driving us nuts.", "So last week my dad finally gave him a bollocking."], "Время ведёт рассказ: in May → At first → By June → last week.", "时间线索：in May → At first → By June → last week。"],
         ],
       },
     ],
@@ -610,7 +610,7 @@ export const UNITS = [
     field: "swear",
     level: "B2",
     icon: "🙄",
-    title: { en: "Insults for behaviour", ru: "Оскорбления за поведение", zh: "骂行为的称呼" },
+    title: { en: "Insults for behavior", ru: "Оскорбления за поведение", zh: "骂行为的称呼" },
     tip: {
       ru: "• Эти слова ругают поступки, а не происхождение: наглость, подлость, лень, хвастовство.\n• Грубые (2): douchebag, dipshit, dirtbag, scumbag, smartass. Лёгкие (1): creep, loser, wuss, tool.\n• snob, show-off, slacker — почти литературные (0), но в лицо всё равно обидны.\n• Безопаснее ругать поступок: That was selfish вместо You're a douchebag.\n• Помни: prick и asshole — уже 3, jerk — 1.\n• Karen — мем о скандальных покупательницах. Понимать полезно, называть так живого человека не стоит.",
       zh: "• 这些词骂的是行为，不是出身：无礼、卑鄙、懒惰、爱炫耀。\n• 较粗（2）：douchebag、dipshit、dirtbag、scumbag、smartass。较轻（1）：creep、loser、wuss、tool。\n• snob、show-off、slacker 几乎是书面词（0），但当面说仍然伤人。\n• 更稳妥的是批评行为：说 That was selfish，不说 You're a douchebag。\n• 复习：prick 和 asshole 是3级，jerk 是1级。\n• Karen 是网络梗，指爱闹事的女顾客。听懂就好，别拿来叫真人。",
@@ -818,7 +818,7 @@ export const UNITS = [
         sents: [
           ["Move your butt, we're late for school!|Move your butt, we are late for school!", "Шевели попой, мы опаздываем в школу!", "快点 挪 你 的 屁股 ， 上学 要 迟到 了 ！"],
           ["My boobs hurt after that run.", "После пробежки у меня болит грудь.|После пробежки у меня болят сиськи.", "跑完步 ， 我 胸 好 疼 。"],
-          ["Who farted in the lift?", "Кто пукнул в лифте?|Кто пёрнул в лифте?", "谁 在 电梯 里 放屁 了 ？"],
+          ["Who farted in the elevator?", "Кто пукнул в лифте?|Кто пёрнул в лифте?", "谁 在 电梯 里 放屁 了 ？"],
           ["Pull over, I need to take a leak.", "Останови, мне надо отлить.", "靠边 停车 ， 我 要 撒 泡 尿 。"],
           ["He takes his phone when he takes a dump.", "Когда он идёт посрать, он берёт телефон.", "他 拉屎 的 时候 也 要 带 手机 。"],
           ["The baby burped and fell asleep.", "Малыш рыгнул и уснул.", "宝宝 打 了 个 嗝 就 睡着 了 。"],
@@ -838,7 +838,7 @@ export const UNITS = [
           ["Doctor, I have trouble when I take a leek.", "leek", "leak", "leak — утечка, отсюда take a leak. leek — лук-порей!", "leak 是“漏”，所以说 take a leak；leek 是韭葱！"],
         ],
         para: [
-          [["The elevator stopped between two floors.", "A minute later, someone quietly farted.", "Everybody looked at the man in the grey suit.", "He smiled and said, \"Excuse my dog,\" but there was no dog."], "Сначала сцена, потом A minute later, затем реакция всех, и только потом ответ (He).", "先交代场景，再是 A minute later，然后大家的反应，最后 He 的回答。"],
+          [["The elevator stopped between two floors.", "A minute later, someone quietly farted.", "Everybody looked at the man in the gray suit.", "He smiled and said, \"Excuse my dog,\" but there was no dog."], "Сначала сцена, потом A minute later, затем реакция всех, и только потом ответ (He).", "先交代场景，再是 A minute later，然后大家的反应，最后 He 的回答。"],
         ],
       },
     ],
@@ -960,7 +960,7 @@ export const UNITS = [
           ["Two employees got wrote up for shouting at customers.", "wrote", "written", "get + третья форма: get written up.", "get + 过去分词：get written up。"],
         ],
         para: [
-          [["A customer started shouting at Maria on the phone.", "First, she lowered her voice and let him finish.", "Then she said she would end the call if he kept swearing.", "He apologised, and they solved the problem in five minutes."], "Сначала крик, потом First и Then — её действия, и в конце результат.", "先是客户大吼，然后 First、Then 是她的做法，最后是结果。"],
+          [["A customer started shouting at Maria on the phone.", "First, she lowered her voice and let him finish.", "Then she said she would end the call if he kept swearing.", "He apologized, and they solved the problem in five minutes."], "Сначала крик, потом First и Then — её действия, и в конце результат.", "先是客户大吼，然后 First、Then 是她的做法，最后是结果。"],
         ],
       },
     ],

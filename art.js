@@ -289,8 +289,8 @@ const FLAG = {
   es: () => `<rect width="40" height="40" fill="#AA151B"/><rect y="10" width="40" height="20" fill="#F1BF00"/><rect x="9" y="15" width="7" height="9" rx="2.5" fill="#AA151B" stroke="#C8A600" stroke-width="1.2"/>`,
   zh: () => `<rect width="40" height="40" fill="#EE1C25"/>${star(11, 12, 6.5)}${star(20, 5, 2.2, 20)}${star(23.5, 9.5, 2.2, 45)}${star(23.5, 15, 2.2, 0)}${star(20, 19, 2.2, 20)}`,
   ja: () => `<rect width="40" height="40" fill="#fff"/><circle cx="20" cy="20" r="9.5" fill="#BC002D"/>`,
-  en: () => `<rect width="40" height="40" fill="#012169"/><path d="M0 0L40 40M40 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L40 40M40 0L0 40" stroke="#C8102E" stroke-width="2.6"/>
-      <path d="M20 0v40M0 20h40" stroke="#fff" stroke-width="12"/><path d="M20 0v40M0 20h40" stroke="#C8102E" stroke-width="7"/>`,
+  // the United States: the course teaches American English
+  en: () => `<rect width="40" height="40" fill="#fff"/>${[0, 2, 4, 6].map((k) => `<rect y="${(k * 5.72).toFixed(1)}" width="40" height="5.72" fill="#C8313E"/>`).join('')}<rect width="21" height="22.9" fill="#2E4374"/>${[[5.5, 5.5], [15.5, 5.5], [10.5, 11.4], [5.5, 17.3], [15.5, 17.3]].map(([x, y]) => star(x, y, 2.7).replace('#FFDE00', '#fff')).join('')}`,
 };
 export function flag(lang, cls = '') {
   const id = 'fc' + lang;

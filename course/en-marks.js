@@ -15,3 +15,48 @@ const list = (s, m) => s.split(';').map((x) => [x.trim(), m]).filter(([x]) => x)
 export const EN_MARKS = Object.fromEntries([...list(SET, 'set'), ...list(PV, 'pv')]);
 // whole units of phrasal verbs (their single words stay unmarked)
 export const UNIT_MARKS = { tk1: 'pv', tk2: 'pv', tk3: 'pv', tk4: 'pv' };
+
+// Near-synonyms: never offered against each other as a right and a wrong answer.
+const TWINS = `plunge; plummet; drop
+skyrocket; surge
+condemn; denounce; reprehensible
+controversial; contentious
+crucial; pivotal
+allege; accuse; claim; assert
+allegedly; reportedly; purportedly; supposedly; apparently; presumably
+suspect; defendant
+be charged with; be accused of; accuse
+be acquitted; be cleared of; exonerate; vindicate
+be convicted of; be sentenced to; guilty
+jail; prison; detention center; lock up
+parole; probation
+theft; robbery; shoplifting; burglar; identity theft
+murder; homicide; manslaughter
+arrest; take into custody; lock up
+implicate; accuse; embroil
+accomplice; complicit; aid and abet
+announce; statement
+footage; live broadcast; coverage
+anchor; correspondent; spokesperson
+protest; rally; riot; clash
+phase out; scale back
+touch off; spark outrage; set off
+unverified; baseless
+rumor; speculation
+downplay; gloss over; paper over; water down
+undermine; jeopardize; hinder
+bolster; ramp up; ratchet up
+curb; quell
+baseless; tenuous
+egregious; reprehensible; nefarious
+cast doubt on; call into question; raise concerns
+come under fire; backlash
+lawyer; attorney; public defender; immigration attorney; legal aid
+undocumented; legal status
+ceasefire; peace talks; treaty
+beyond a reasonable doubt; burden of proof`;
+export const EN_TWINS = new Map();
+for (const row of TWINS.split('\n')) {
+  const g = row.split(';').map((x) => x.trim());
+  for (const w of g) EN_TWINS.set(w, new Set([...(EN_TWINS.get(w) || []), ...g]));
+}

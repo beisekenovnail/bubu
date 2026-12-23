@@ -31,10 +31,13 @@ function applyTheme() {
 
 // ---------- helpers ----------
 const prefs = () => S.getState().prefs;
-// the picked English profiles; a choice saved before the Writing profile existed (version 2) gets it added once
+// the picked English profiles; a choice saved before a profile existed gets it added once (version 2: Writing, 3: News & law)
+const EN_FIELDS_V = 3;
 const enF = () => {
   const p = prefs();
-  return p.enFields?.length && (p.enFieldsV || 1) < 2 ? [...p.enFields, 'writing'] : p.enFields;
+  const v = p.enFieldsV || 1;
+  if (!p.enFields?.length || v >= EN_FIELDS_V) return p.enFields;
+  return [...new Set([...p.enFields, ...(v < 2 ? ['writing'] : []), 'news'])];
 };
 const course = () => {
   document.documentElement.dataset.target = prefs().target;
@@ -974,7 +977,7 @@ async function onAct(e) {
     }
     case 'fieldsok': {
       // the course keeps its progress (lesson ids do not change); only which fields come in turn changes
-      S.setPrefs({ enFieldsV: 2, enFields: enFieldsFor(prefs().native).filter((f) => ui.ob.sel.has(f)) });
+      S.setPrefs({ enFieldsV: EN_FIELDS_V, enFields: enFieldsFor(prefs().native).filter((f) => ui.ob.sel.has(f)) });
       if (ui.ob.edit || S.getState().courses[pairKey()]) {
         ui.ob = ui.ob.fresh ? { ...ui.ob, step: 'goal' } : null;
         ui.tab = 'learn';
