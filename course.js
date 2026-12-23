@@ -152,6 +152,23 @@ function enUnits(native, fields) {
   return out;
 }
 
+// English word forms, so that "refuge" is not taken for "refugee": plural, -ed, -ing and the common irregular verbs
+const EN_ANY = new Set(['someone', "someone's", 'something', 'your', "one's", 'somebody']);
+const EN_IRREG = 'be am is are was were been being|have has had having|do does did done|go goes went gone going|get gets got gotten getting|come comes came coming|take took taken|give gave given|make made|run ran running|keep kept|bring brought|put putting|set setting|let letting|cut cutting|hit hitting|shut shutting|break broke broken|fall fell fallen|hold held|hang hung|throw threw thrown|blow blew blown|grow grew grown|know knew known|show shown|see saw seen|say said|tell told|speak spoke spoken|think thought|catch caught|teach taught|buy bought|fight fought|find found|stand stood|understand understood|pay paid|lay laid|lie lay lain lying|sleep slept|feel felt|leave left|lose lost|meet met|send sent|spend spent|build built|write wrote written|drive drove driven|ride rode ridden|rise rose risen|eat ate eaten|drink drank drunk|begin began begun|swim swam swum|sing sang sung|sit sat sitting|win won|wear wore worn|tear tore torn|swear swore sworn|bear bore borne|choose chose chosen|freeze froze frozen|steal stole stolen|draw drew drawn|fly flew flown|stick stuck|dig dug|deal dealt|mean meant|undergo undergoes underwent undergone|refugium refugia|die dying|child children|man men|woman women|foot feet'.split('|').map((x) => x.split(' '));
+const EN_SPLIT = new Set('off up down out on in over away back through around apart along'.split(' ')); // particles that may stand after the object
+const EN_PRON = new Set('it me you him her us them this that things friday'.split(' '));
+const EN_DET = new Set('the a an my your his her our their this that these those'.split(' '));
+const enForms = (w) => {
+  const f = new Set([w, w + 's', w + "'s", w + 'ing']);
+  if (w.endsWith('e')) f.add(w + 'd').add(w.slice(0, -1) + 'ing');
+  else f.add(w + 'ed').add(w + w.slice(-1) + 'ed').add(w + w.slice(-1) + 'ing');
+  if (/(s|x|z|ch|sh|o)$/.test(w)) f.add(w + 'es');
+  if (/[^aeiou]y$/.test(w)) for (const x of ['ies', 'ied']) f.add(w.slice(0, -1) + x);
+  if (w.endsWith('is')) f.add(w.slice(0, -2) + 'es');
+  for (const g of EN_IRREG) if (g[0] === w) g.forEach((x) => f.add(x));
+  return f;
+};
+
 const cache = new Map();
 export function buildCourse(native, target, fields) {
   const key = `${native}>${target}`;
@@ -231,6 +248,22 @@ export function buildCourse(native, target, fields) {
       }
     }
   });
+  const enCache = new Map();
+  const enHas = (toks, key, pv) => {
+    if (!enCache.has(key)) enCache.set(key, tokens(key.replace(/\s*\([^)]*\)/g, ''), 'en').map((x) => (EN_ANY.has(x) ? null : enForms(x))));
+    const parts = enCache.get(key);
+    if (!parts.length) return false;
+    // "I'm / you're / it's" also hold the verb be
+    const eq = (set, x) => set.has(x) || (set.has('am') && /^(i'm|you're|we're|they're|it's|he's|she's|that's)$/.test(x.replace('’', "'")));
+    // null stands for "someone / your / something": one to three words
+    const fits = (i, j) => {
+      if (j === parts.length) return true;
+      if (i >= toks.length) return false;
+      if (parts[j]) return eq(parts[j], toks[i]) && (fits(i + 1, j + 1) || (pv && !j && parts.length === 2 && EN_SPLIT.has([...parts[1]][0]) && ((EN_PRON.has(toks[i + 1]) && fits(i + 2, 1)) || (EN_DET.has(toks[i + 1]) && toks[i + 4] !== 'case' && fits(i + 3, 1))))); // put it off, put the trip off
+      return fits(i + 1, j + 1) || fits(i + 2, j + 1) || fits(i + 3, j + 1);
+    };
+    return toks.some((_, i) => fits(i, 0));
+  };
   const findExs = (w, l) => {
     const key = main(w.t).toLowerCase();
     const here = pos.get(l);
@@ -246,13 +279,16 @@ export function buildCourse(native, target, fields) {
       if (target === 'ru') return ruStem.length >= 3 && x.startsWith(ruStem) && x.length <= key.length + 3;
       return cut && x.startsWith(stem) && x.length <= key.length + 4;
     };
-    const has = (e) => {
+    const has = (e, loose) => {
       const low = main(e.s.t).toLowerCase();
       if (low === key) return false;
+      if (target === 'en' && !loose) return enHas(e.toks, key, w.mark === 'pv');
       if (multi || NOSPACE.has(target)) return low.includes(key);
       return e.toks.some((x) => x === key || (!taughtForms.has(x) && formOf(x)));
     };
-    const cands = (multi || NOSPACE.has(target) ? pool : byStart.get(key.slice(0, 3)) || []).filter((e) => e.i <= here && has(e));
+    let cands = (multi || NOSPACE.has(target) ? pool : byStart.get(key.slice(0, 3)) || []).filter((e) => e.i <= here && has(e));
+    // English: no exact form in the course (an irregular verb …) -> the looser match by the beginning of the word
+    if (target === 'en' && !cands.length) cands = (multi ? pool : byStart.get(key.slice(0, 3)) || []).filter((e) => e.i <= here && has(e, true));
     // how much of the sentence is already known (the new word itself counts as known)
     const known = (e) => e.toks.filter((x) => (taughtAt.get(stemOf(x)) ?? 1e9) <= here).length / Math.max(1, e.toks.length);
     const scored = cands.map((e) => ({ e, k: known(e), same: e.i === here }));

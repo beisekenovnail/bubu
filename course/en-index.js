@@ -4,8 +4,12 @@ import * as EDU1 from './en-edu-1.js';
 import * as EDU2 from './en-edu-2.js';
 import * as ECO1 from './en-eco-1.js';
 import * as ECO2 from './en-eco-2.js';
+import * as ECO3 from './en-eco-3.js';
+import * as ECO4 from './en-eco-4.js';
+import * as ECO5 from './en-eco-5.js';
 import * as SWEAR from './en-swear.js';
 import * as SWEAR2 from './en-swear-2.js';
+import * as SWEAR3 from './en-swear-3.js';
 import * as TALK1 from './en-talk-1.js';
 import * as TALK2 from './en-talk-2.js';
 import * as TENSES from './en-tenses.js';
@@ -29,7 +33,12 @@ for (const u of TALK1.UNITS) u.mark ||= UNIT_MARKS[u.id];
 // everyday English: words and phrases, a particle or phrasal verb, tenses, daily life, fixed expressions
 const TALK = zip([...TALK1.UNITS, ...TALK2.UNITS], [...PHR1.UNITS, ...PHR2.UNITS, ...PHR3.UNITS, ...PHR4.UNITS], TENSES.UNITS, [...DAILY1.UNITS, ...DAILY2.UNITS], [...FIXED1.UNITS, ...FIXED2.UNITS]);
 
-export const EN_UNITS = [...EDU1.UNITS, ...EDU2.UNITS, ...ECO1.UNITS, ...ECO2.UNITS, ...SWEAR.UNITS, ...SWEAR2.UNITS, ...TALK, ...WRITING1.UNITS, ...WRITING2.UNITS];
+// ecology: the basics first, then the words of the learner's own papers in turn with the older units
+const ECO = zip([...ECO1.UNITS, ...ECO2.UNITS], [...ECO3.UNITS, ...ECO4.UNITS, ...ECO5.UNITS]);
+// swearing: the basics, then the body, sex and strong insults, then the rest
+const SWEARING = [...SWEAR.UNITS.slice(0, 4), ...SWEAR3.UNITS, ...SWEAR.UNITS.slice(4), ...SWEAR2.UNITS];
+
+export const EN_UNITS = [...EDU1.UNITS, ...EDU2.UNITS, ...ECO, ...SWEARING, ...TALK, ...WRITING1.UNITS, ...WRITING2.UNITS];
 // field -> the native languages it is written for
 export const EN_FIELDS = { edu: ['zh'], eco: ['ru'], swear: ['ru', 'zh'], talk: ['ru', 'zh'], writing: ['ru', 'zh'] };
 export const EN_FIELD_ICONS = { edu: '🎓', eco: '🌿', swear: '🤬', talk: '💬', writing: '✍️' };
