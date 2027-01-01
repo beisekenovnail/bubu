@@ -1,0 +1,25 @@
+Copyright (c) 2026 Nail Beisekenov. All rights reserved.
+
+1. What you may do
+   You may open and use Bubu at https://beisekenovnail.github.io/bubu/ for your
+   own learning, free of charge.
+
+2. What needs written permission
+   Without written permission from the copyright holder you may not copy,
+   change, decrypt, extract, publish, host, sell or build into another product
+   any part of this repository or of the app: its code, lessons, talks,
+   translations, word lists, texts, pictures and the collection of recordings.
+
+3. Parts made by others
+   These parts keep their own licenses, and the limits above do not apply to them:
+   - Kazakh voices: Silero Models (MIT), https://github.com/snakers4/silero-models
+     and ISSAI KazakhTTS (CC BY 4.0), https://github.com/IS2AI/Kazakh_TTS
+   - English voices: Kokoro-82M (Apache 2.0), https://huggingface.co/hexgrad/Kokoro-82M
+   - Russian voice: Piper, voice "Dmitri" (CC0), https://github.com/rhasspy/piper
+   - Emoji pictures: Fluent Emoji (MIT), https://github.com/microsoft/fluentui-emoji
+   - supabase-js (MIT), https://github.com/supabase/supabase-js
+   Old folk tales and classic stories are in the public domain; the retellings
+   and translations here are covered by section 2.
+
+4. No warranty
+   The app is provided "as is", without warranty of any kind.
